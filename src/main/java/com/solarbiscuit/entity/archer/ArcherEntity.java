@@ -111,7 +111,9 @@ public class ArcherEntity extends Monster implements NeutralMob, Factioned, Rang
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
 
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, this::isAngryAt));
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
+                living -> living instanceof Player player
+                        && (this.isAngryAt(player) || FactionRelations.shouldHuntPlayer(this, player))));
         this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false,
                 FactionRelations::isMonsterFoe));
     }
@@ -206,6 +208,9 @@ public class ArcherEntity extends Monster implements NeutralMob, Factioned, Rang
     @Override
     public boolean canAttack(LivingEntity target) {
         if (target instanceof ArcherEntity) {
+            return false;
+        }
+        if (FactionRelations.cannotAttackPlayer(this, target)) {
             return false;
         }
         return super.canAttack(target);

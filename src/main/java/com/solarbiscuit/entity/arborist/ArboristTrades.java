@@ -1,5 +1,6 @@
 package com.solarbiscuit.entity.arborist;
 
+import com.solarbiscuit.compat.ratcurrency.RatCurrencyCompat;
 import com.solarbiscuit.util.SaplingItems;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
@@ -56,6 +57,20 @@ final class ArboristTrades {
         costs.add(new ItemStack(Items.EMERALD, 1));
         costs.add(new ItemStack(Items.EMERALD, 2));
         costs.add(new ItemStack(Items.EMERALD, 4));
+        ItemStack copperCheap = RatCurrencyCompat.stack("copper_coin", 8);
+        ItemStack copperMid = RatCurrencyCompat.stack("copper_coin", 16);
+        ItemStack copperHigh = RatCurrencyCompat.stack("copper_coin", 32);
+        ItemStack silver = RatCurrencyCompat.stack("silver_coin", 1);
+        addCost(costs, copperCheap);
+        addCost(costs, copperMid);
+        addCost(costs, copperHigh);
+        addCost(costs, silver);
         return costs;
+    }
+
+    private static void addCost(List<ItemStack> costs, ItemStack stack) {
+        if (!stack.isEmpty()) {
+            costs.add(stack);
+        }
     }
 }

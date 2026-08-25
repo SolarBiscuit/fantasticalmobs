@@ -1,0 +1,15 @@
+{
+  "parent": "solarsmobs:reputation/true_ally",
+  "display": {
+    "icon": { "item": "minecraft:oak_sapling" },
+    "title": { "translate": "advancements.solarsmobs.true_ally_nature.title" },
+    "description": { "translate": "advancements.solarsmobs.true_ally_nature.description" },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "max_reputation": { "trigger": "minecraft:impossible" }
+  }
+}

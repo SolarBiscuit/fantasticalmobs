@@ -1,6 +1,7 @@
 package com.solarbiscuit.entity.templar;
 
 import com.solarbiscuit.advancement.ModAdvancements;
+import com.solarbiscuit.compat.ratcurrency.RatCurrencyCompat;
 import com.solarbiscuit.compat.simplyswords.SimplySwordsCompat;
 import com.solarbiscuit.entity.EquipmentDrops;
 import com.solarbiscuit.faction.Faction;
@@ -50,6 +51,7 @@ import java.util.UUID;
 
 public class TemplarEntity extends PathfinderMob implements NeutralMob, Factioned {
     public static final int HIRE_TICKS_PER_INGOT = 1800;
+    public static final int HIRE_TICKS_PER_GOLD_COIN = 1200;
     private static final UniformInt PERSISTENT_ANGER_TIME = TimeUtil.rangeOfSeconds(20, 39);
 
     private int remainingPersistentAngerTime;
@@ -96,6 +98,9 @@ public class TemplarEntity extends PathfinderMob implements NeutralMob, Factione
             @Override
             public boolean canUse() {
                 LivingEntity attacker = TemplarEntity.this.getLastHurtByMob();
+                if (attacker instanceof Player player && FactionRelations.cannotAttackPlayer(TemplarEntity.this, player)) {
+                    return false;
+                }
                 return !TemplarEntity.this.isRecruiter(attacker) && super.canUse();
             }
         });
@@ -103,7 +108,8 @@ public class TemplarEntity extends PathfinderMob implements NeutralMob, Factione
         this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false,
                 FactionRelations::isHolyFoe));
         this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
-                this::isAngryAt));
+                living -> living instanceof Player player
+                        && (this.isAngryAt(player) || FactionRelations.shouldHuntPlayer(this, player))));
     }
 
     @Override
@@ -143,7 +149,13 @@ public class TemplarEntity extends PathfinderMob implements NeutralMob, Factione
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (stack.is(Items.GOLD_INGOT) && FactionRelations.hasHolyCross(player)) {
+        int hireTicks = 0;
+        if (stack.is(Items.GOLD_INGOT)) {
+            hireTicks = HIRE_TICKS_PER_INGOT;
+        } else if (RatCurrencyCompat.isGoldCoin(stack)) {
+            hireTicks = HIRE_TICKS_PER_GOLD_COIN;
+        }
+        if (hireTicks > 0 && FactionRelations.hasHolyCross(player)) {
             if (!this.level().isClientSide) {
                 if (!player.getAbilities().instabuild) {
                     stack.shrink(1);
@@ -158,7 +170,7 @@ public class TemplarEntity extends PathfinderMob implements NeutralMob, Factione
                     this.recruiterGoldGiven = 1;
                 }
                 this.recruiterUUID = player.getUUID();
-                this.remainingHireTicks += HIRE_TICKS_PER_INGOT;
+                this.remainingHireTicks += hireTicks;
                 this.setPersistenceRequired();
                 this.playSound(SoundEvents.PLAYER_LEVELUP, 0.6F, 1.2F);
                 if (this.level() instanceof ServerLevel serverLevel) {
@@ -222,6 +234,9 @@ public class TemplarEntity extends PathfinderMob implements NeutralMob, Factione
     @Override
     public boolean canAttack(LivingEntity target) {
         if (isRecruiter(target)) {
+            return false;
+        }
+        if (FactionRelations.cannotAttackPlayer(this, target)) {
             return false;
         }
         if (target instanceof TemplarEntity || (target instanceof Factioned factioned && factioned.getFaction() == Faction.HOLY)) {

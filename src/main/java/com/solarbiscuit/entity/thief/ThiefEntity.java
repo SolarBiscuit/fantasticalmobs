@@ -1,5 +1,6 @@
 package com.solarbiscuit.entity.thief;
 
+import com.solarbiscuit.compat.fantasyarmor.FantasyArmorCompat;
 import com.solarbiscuit.entity.EquipmentDrops;
 import com.solarbiscuit.faction.Faction;
 import com.solarbiscuit.faction.FactionRelations;
@@ -91,6 +92,8 @@ public class ThiefEntity extends Monster implements Factioned {
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
                 living -> living instanceof Player player && FactionRelations.thiefShouldHuntPlayer(player)));
+        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false,
+                FactionRelations::isEvilFoe));
     }
 
     @Override
@@ -138,7 +141,9 @@ public class ThiefEntity extends Monster implements Factioned {
         SpawnGroupData data = super.finalizeSpawn(level, difficulty, reason, spawnData, dataTag);
         RandomSource random = this.getRandom();
         setSkinIndex(random.nextInt(MAX_SKINS));
-        equipRandomChainmail(random);
+        if (!FantasyArmorCompat.tryEquipThiefSet(this, random)) {
+            equipRandomChainmail(random);
+        }
         equipRandomWeapon(random);
         EquipmentDrops.disableAll(this);
         return data;
@@ -184,9 +189,13 @@ public class ThiefEntity extends Monster implements Factioned {
 
     @Override
     public boolean canAttack(LivingEntity target) {
-        if (target instanceof Player player && !FactionRelations.thiefShouldHuntPlayer(player)
-                && this.getLastHurtByMob() != player) {
-            return false;
+        if (target instanceof Player player) {
+            if (FactionRelations.cannotAttackPlayer(this, player)) {
+                return false;
+            }
+            if (!FactionRelations.thiefShouldHuntPlayer(player) && this.getLastHurtByMob() != player) {
+                return false;
+            }
         }
         return super.canAttack(target);
     }

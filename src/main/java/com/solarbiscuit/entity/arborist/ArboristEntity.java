@@ -3,11 +3,11 @@ package com.solarbiscuit.entity.arborist;
 import com.solarbiscuit.entity.EquipmentDrops;
 import com.solarbiscuit.faction.Faction;
 import com.solarbiscuit.faction.Factioned;
+import com.solarbiscuit.reputation.FactionMerchants;
 import com.solarbiscuit.util.SaplingItems;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.stats.Stats;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -84,19 +84,11 @@ public class ArboristEntity extends AbstractVillager implements Factioned {
 
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
-        if (!this.isAlive() || player.isSecondaryUseActive()) {
-            return super.mobInteract(player, hand);
+        InteractionResult trade = FactionMerchants.interact(this, player, getFaction());
+        if (trade != InteractionResult.PASS) {
+            return trade;
         }
-        if (this.isTrading()) {
-            return InteractionResult.sidedSuccess(this.level().isClientSide);
-        }
-        if (!this.level().isClientSide) {
-            this.getOffers();
-            this.setTradingPlayer(player);
-            this.openTradingScreen(player, this.getDisplayName(), 1);
-            player.awardStat(Stats.TALKED_TO_VILLAGER);
-        }
-        return InteractionResult.sidedSuccess(this.level().isClientSide);
+        return super.mobInteract(player, hand);
     }
 
     @Override

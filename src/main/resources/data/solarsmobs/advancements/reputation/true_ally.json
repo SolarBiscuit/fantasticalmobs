@@ -1,0 +1,17 @@
+{
+  "parent": "solarsmobs:whole_new_world",
+  "display": {
+    "icon": { "item": "minecraft:emerald" },
+    "title": { "translate": "advancements.solarsmobs.true_ally.title" },
+    "description": { "translate": "advancements.solarsmobs.true_ally.description" },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "max_reputation": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

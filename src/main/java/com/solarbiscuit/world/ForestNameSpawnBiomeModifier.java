@@ -1,5 +1,6 @@
 package com.solarbiscuit.world;
 
+import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
@@ -18,18 +19,24 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Extra spawns in overworld biomes tagged as forest or whose registry path contains a substring
- * (so Biomes O' Plenty / Atmospheric / etc. forests are included without a hardcoded list).
+ * Extra spawns in biomes tagged as forest or whose registry path contains any configured substring
+ * (so Biomes O' Plenty / Atmospheric / etc. forests and woodlands are included without a hardcoded list).
  */
 public record ForestNameSpawnBiomeModifier(
-        String contains,
+        List<String> contains,
         boolean overworldOnly,
         MobCategory category,
         List<MobSpawnSettings.SpawnerData> spawners
 ) implements BiomeModifier {
 
+    private static final Codec<List<String>> CONTAINS_CODEC = Codec.either(Codec.STRING, Codec.STRING.listOf())
+            .xmap(
+                    either -> either.map(List::of, list -> list),
+                    list -> list.size() == 1 ? Either.left(list.get(0)) : Either.right(list)
+            );
+
     public static final Codec<ForestNameSpawnBiomeModifier> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            Codec.STRING.optionalFieldOf("contains", "forest").forGetter(ForestNameSpawnBiomeModifier::contains),
+            CONTAINS_CODEC.optionalFieldOf("contains", List.of("forest")).forGetter(ForestNameSpawnBiomeModifier::contains),
             Codec.BOOL.optionalFieldOf("overworld_only", true).forGetter(ForestNameSpawnBiomeModifier::overworldOnly),
             MobCategory.CODEC.fieldOf("category").forGetter(ForestNameSpawnBiomeModifier::category),
             MobSpawnSettings.SpawnerData.CODEC.listOf().fieldOf("spawners").forGetter(ForestNameSpawnBiomeModifier::spawners)
@@ -66,14 +73,19 @@ public record ForestNameSpawnBiomeModifier(
         if (id == null) {
             return false;
         }
-        String needle = this.contains.toLowerCase(Locale.ROOT);
         String path = id.getPath().toLowerCase(Locale.ROOT);
-        if (path.contains(needle)) {
-            return true;
-        }
         String strippedPath = path.replace("_", "").replace("-", "");
-        String strippedNeedle = needle.replace("_", "").replace("-", "");
-        return strippedPath.contains(strippedNeedle);
+        for (String rawNeedle : this.contains) {
+            String needle = rawNeedle.toLowerCase(Locale.ROOT);
+            if (path.contains(needle)) {
+                return true;
+            }
+            String strippedNeedle = needle.replace("_", "").replace("-", "");
+            if (strippedPath.contains(strippedNeedle)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean isNetherOrEnd(Holder<Biome> biome) {

@@ -3,10 +3,13 @@ package com.solarbiscuit.registry;
 import com.solarbiscuit.SolarsMobs;
 import com.solarbiscuit.entity.archer.ArcherEntity;
 import com.solarbiscuit.entity.arborist.ArboristEntity;
+import com.solarbiscuit.entity.botanist.BotanistEntity;
 import com.solarbiscuit.entity.endwarrior.EndWarriorEntity;
 import com.solarbiscuit.entity.femboy.FemboyEntity;
+import com.solarbiscuit.entity.milliner.MillinerEntity;
 import com.solarbiscuit.entity.templar.TemplarEntity;
 import com.solarbiscuit.entity.thief.ThiefEntity;
+import com.solarbiscuit.entity.travelingwizard.TravelingWizardEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -49,6 +52,21 @@ public class ModEntities {
             ENTITY_TYPES.register("arborist", () -> EntityType.Builder.of(ArboristEntity::new, MobCategory.CREATURE)
                     .sized(0.6F, 1.8F)
                     .build(SolarsMobs.MOD_ID + ":arborist"));
+
+    public static final RegistryObject<EntityType<BotanistEntity>> BOTANIST =
+            ENTITY_TYPES.register("botanist", () -> EntityType.Builder.of(BotanistEntity::new, MobCategory.CREATURE)
+                    .sized(0.6F, 1.8F)
+                    .build(SolarsMobs.MOD_ID + ":botanist"));
+
+    public static final RegistryObject<EntityType<TravelingWizardEntity>> TRAVELING_WIZARD =
+            ENTITY_TYPES.register("traveling_wizard", () -> EntityType.Builder.of(TravelingWizardEntity::new, MobCategory.CREATURE)
+                    .sized(0.6F, 1.8F)
+                    .build(SolarsMobs.MOD_ID + ":traveling_wizard"));
+
+    public static final RegistryObject<EntityType<MillinerEntity>> MILLINER =
+            ENTITY_TYPES.register("milliner", () -> EntityType.Builder.of(MillinerEntity::new, MobCategory.CREATURE)
+                    .sized(0.6F, 1.8F)
+                    .build(SolarsMobs.MOD_ID + ":milliner"));
 
     public static void register(IEventBus eventBus) {
         ENTITY_TYPES.register(eventBus);

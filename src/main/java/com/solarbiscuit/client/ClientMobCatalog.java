@@ -2,10 +2,13 @@ package com.solarbiscuit.client;
 
 import com.solarbiscuit.client.archer.ArcherRenderer;
 import com.solarbiscuit.client.arborist.ArboristRenderer;
+import com.solarbiscuit.client.botanist.BotanistRenderer;
 import com.solarbiscuit.client.endwarrior.EndWarriorRenderer;
 import com.solarbiscuit.client.femboy.FemboyRenderer;
+import com.solarbiscuit.client.milliner.MillinerRenderer;
 import com.solarbiscuit.client.templar.TemplarRenderer;
 import com.solarbiscuit.client.thief.ThiefRenderer;
+import com.solarbiscuit.client.travelingwizard.TravelingWizardRenderer;
 import com.solarbiscuit.registry.ModEntities;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.world.entity.Entity;
@@ -30,7 +33,10 @@ public final class ClientMobCatalog {
             new RendererEntry<>(ModEntities.TEMPLAR, TemplarRenderer::new),
             new RendererEntry<>(ModEntities.END_WARRIOR, EndWarriorRenderer::new),
             new RendererEntry<>(ModEntities.ARCHER, ArcherRenderer::new),
-            new RendererEntry<>(ModEntities.ARBORIST, ArboristRenderer::new)
+            new RendererEntry<>(ModEntities.ARBORIST, ArboristRenderer::new),
+            new RendererEntry<>(ModEntities.BOTANIST, BotanistRenderer::new),
+            new RendererEntry<>(ModEntities.TRAVELING_WIZARD, TravelingWizardRenderer::new),
+            new RendererEntry<>(ModEntities.MILLINER, MillinerRenderer::new)
     );
 
     private record RendererEntry<T extends Entity>(

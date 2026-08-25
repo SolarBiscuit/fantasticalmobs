@@ -2,16 +2,21 @@ package com.solarbiscuit.registry;
 
 import com.solarbiscuit.entity.archer.ArcherEntity;
 import com.solarbiscuit.entity.arborist.ArboristEntity;
+import com.solarbiscuit.entity.botanist.BotanistEntity;
 import com.solarbiscuit.entity.endwarrior.EndWarriorEntity;
 import com.solarbiscuit.entity.femboy.FemboyEntity;
+import com.solarbiscuit.entity.milliner.MillinerEntity;
 import com.solarbiscuit.entity.templar.TemplarEntity;
 import com.solarbiscuit.entity.thief.ThiefEntity;
+import com.solarbiscuit.entity.travelingwizard.TravelingWizardEntity;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.levelgen.Heightmap;
+
+import com.solarbiscuit.world.VillageNearby;
 
 import java.util.List;
 
@@ -72,7 +77,35 @@ public final class MobCatalog {
             () -> ModItems.ARBORIST_SPAWN_EGG
     );
 
-    public static final List<MobEntry<?>> ALL = List.of(FEMBOY, THIEF, TEMPLAR, END_WARRIOR, ARCHER, ARBORIST);
+    public static final MobEntry<BotanistEntity> BOTANIST = new MobEntry<>(
+            ModEntities.BOTANIST,
+            () -> BotanistEntity.createAttributes().build(),
+            SpawnPlacements.Type.ON_GROUND,
+            Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+            Mob::checkMobSpawnRules,
+            () -> ModItems.BOTANIST_SPAWN_EGG
+    );
+
+    public static final MobEntry<TravelingWizardEntity> TRAVELING_WIZARD = new MobEntry<>(
+            ModEntities.TRAVELING_WIZARD,
+            () -> TravelingWizardEntity.createAttributes().build(),
+            SpawnPlacements.Type.ON_GROUND,
+            Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+            Mob::checkMobSpawnRules,
+            () -> ModItems.TRAVELING_WIZARD_SPAWN_EGG
+    );
+
+    public static final MobEntry<MillinerEntity> MILLINER = new MobEntry<>(
+            ModEntities.MILLINER,
+            () -> MillinerEntity.createAttributes().build(),
+            SpawnPlacements.Type.ON_GROUND,
+            Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+            VillageNearby::checkMillinerSpawn,
+            () -> ModItems.MILLINER_SPAWN_EGG
+    );
+
+    public static final List<MobEntry<?>> ALL = List.of(
+            FEMBOY, THIEF, TEMPLAR, END_WARRIOR, ARCHER, ARBORIST, BOTANIST, TRAVELING_WIZARD, MILLINER);
 
     private MobCatalog() {}
 }

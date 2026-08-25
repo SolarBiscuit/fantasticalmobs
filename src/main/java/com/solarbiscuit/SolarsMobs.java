@@ -2,6 +2,8 @@ package com.solarbiscuit;
 
 import com.solarbiscuit.compat.sophisticatedbackpacks.FemboyBackpackCompat;
 import com.solarbiscuit.compat.sophisticatedstorage.FemboyStorageCompat;
+import com.solarbiscuit.config.SolarsMobsClientConfig;
+import com.solarbiscuit.network.ModNetwork;
 import com.solarbiscuit.registry.ModBiomeModifiers;
 import com.solarbiscuit.registry.MobCatalog;
 import com.solarbiscuit.registry.MobEntry;
@@ -13,7 +15,9 @@ import com.solarbiscuit.registry.ModMenuTypes;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
 @Mod(SolarsMobs.MOD_ID)
@@ -33,6 +37,8 @@ public class SolarsMobs {
         ModBiomeModifiers.SERIALIZERS.register(modEventBus);
         FemboyStorageCompat.register(modEventBus);
         FemboyBackpackCompat.register(modEventBus);
+        ModNetwork.register();
+        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, SolarsMobsClientConfig.SPEC);
 
         modEventBus.addListener(ModEntities::addCreative);
         modEventBus.addListener(this::registerAttributes);

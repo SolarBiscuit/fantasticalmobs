@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:dark_forest",
+    { "id": "biomesoplenty:glowing_grotto", "required": false },
+    { "id": "biomesoplenty:ominous_woods", "required": false },
+    { "id": "atmospheric:grimwoods", "required": false },
+    { "id": "#mythicbotany:alfheim", "required": false }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": "#solarsmobs:traveling_wizard_spawns",
+  "spawners": {
+    "type": "solarsmobs:traveling_wizard",
+    "weight": 8,
+    "minCount": 1,
+    "maxCount": 1
+  }
+}

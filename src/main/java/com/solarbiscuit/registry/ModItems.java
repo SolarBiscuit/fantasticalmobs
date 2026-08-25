@@ -34,6 +34,15 @@ public class ModItems {
     public static final RegistryObject<Item> ARBORIST_SPAWN_EGG = ITEMS.register("arborist_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.ARBORIST, 0x2E7D32, 0x8D6E63, new Item.Properties()));
 
+    public static final RegistryObject<Item> BOTANIST_SPAWN_EGG = ITEMS.register("botanist_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.BOTANIST, 0x4CAF50, 0xFFF176, new Item.Properties()));
+
+    public static final RegistryObject<Item> TRAVELING_WIZARD_SPAWN_EGG = ITEMS.register("traveling_wizard_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.TRAVELING_WIZARD, 0x4A148C, 0xFFD54F, new Item.Properties()));
+
+    public static final RegistryObject<Item> MILLINER_SPAWN_EGG = ITEMS.register("milliner_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.MILLINER, 0x6D4C41, 0xF5E6C8, new Item.Properties()));
+
     public static final RegistryObject<Item> FEMBOY_MILK_BUCKET = ITEMS.register("femboy_milk_bucket",
             () -> new FemboyMilkBucketItem(new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1)));
 

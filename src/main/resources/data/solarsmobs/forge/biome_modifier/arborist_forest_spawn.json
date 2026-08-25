@@ -1,6 +1,6 @@
 {
   "type": "solarsmobs:forest_name_spawns",
-  "contains": "forest",
+  "contains": ["forest", "wood"],
   "overworld_only": true,
   "category": "creature",
   "spawners": [

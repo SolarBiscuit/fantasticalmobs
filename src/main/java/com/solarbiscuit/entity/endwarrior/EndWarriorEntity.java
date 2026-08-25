@@ -2,6 +2,7 @@ package com.solarbiscuit.entity.endwarrior;
 
 import com.solarbiscuit.entity.EquipmentDrops;
 import com.solarbiscuit.faction.Faction;
+import com.solarbiscuit.faction.FactionRelations;
 import com.solarbiscuit.faction.Factioned;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -74,7 +75,9 @@ public class EndWarriorEntity extends PathfinderMob implements NeutralMob, Facti
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
 
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers());
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, this::isAngryAt));
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
+                living -> living instanceof Player player
+                        && (this.isAngryAt(player) || FactionRelations.shouldHuntPlayer(this, player))));
     }
 
     @Override
@@ -91,10 +94,21 @@ public class EndWarriorEntity extends PathfinderMob implements NeutralMob, Facti
     }
 
     public void angerFromPack(Player player) {
+        if (FactionRelations.cannotAttackPlayer(this, player)) {
+            return;
+        }
         this.setPersistentAngerTarget(player.getUUID());
         this.startPersistentAngerTimer();
         this.setTarget(player);
         this.setLastHurtByMob(player);
+    }
+
+    @Override
+    public boolean canAttack(LivingEntity target) {
+        if (FactionRelations.cannotAttackPlayer(this, target)) {
+            return false;
+        }
+        return super.canAttack(target);
     }
 
     private void updateDragonAura() {

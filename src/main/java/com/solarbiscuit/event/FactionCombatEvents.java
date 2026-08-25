@@ -2,13 +2,19 @@ package com.solarbiscuit.event;
 
 import com.solarbiscuit.SolarsMobs;
 import com.solarbiscuit.entity.archer.ArcherEntity;
+import com.solarbiscuit.faction.Faction;
+import com.solarbiscuit.faction.FactionRelations;
+import com.solarbiscuit.faction.Factioned;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
+import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-
 @Mod.EventBusSubscriber(modid = SolarsMobs.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class FactionCombatEvents {
     @SubscribeEvent
@@ -29,6 +35,34 @@ public class FactionCombatEvents {
             if (monster.getSensing().hasLineOfSight(archer) && monster.canAttack(archer)) {
                 monster.setTarget(archer);
             }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onChangeTarget(LivingChangeTargetEvent event) {
+        LivingEntity attacker = event.getEntity();
+        LivingEntity target = event.getNewTarget();
+        if (target == null || attacker.level().isClientSide()) {
+            return;
+        }
+        if (attacker instanceof Factioned factioned && target instanceof Player player
+                && FactionRelations.cannotAttackPlayer(factioned, player)) {
+            event.setCanceled(true);
+            return;
+        }
+        if (!(attacker instanceof Enemy) || attacker instanceof Factioned) {
+            return;
+        }
+        if (!(target instanceof Factioned factioned)) {
+            return;
+        }
+        Faction faction = factioned.getFaction();
+        if (faction == Faction.NATURE) {
+            event.setCanceled(true);
+            return;
+        }
+        if (faction == Faction.MAGIC && target.getLastHurtByMob() != attacker) {
+            event.setCanceled(true);
         }
     }
 }

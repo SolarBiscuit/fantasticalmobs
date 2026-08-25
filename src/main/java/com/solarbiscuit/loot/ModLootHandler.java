@@ -1,19 +1,25 @@
 package com.solarbiscuit.loot;
 
 import com.solarbiscuit.SolarsMobs;
+import com.solarbiscuit.compat.ratcurrency.RatCurrencyCompat;
 import com.solarbiscuit.registry.ModItems;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
+import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 import net.minecraftforge.event.LootTableLoadEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
+
+import java.util.List;
+import java.util.Set;
 
 @Mod.EventBusSubscriber(modid = SolarsMobs.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class ModLootHandler {
@@ -22,17 +28,19 @@ public class ModLootHandler {
             new ResourceLocation(SolarsMobs.MOD_ID, "entities/shared");
     private static final ResourceLocation SIMPLE_DUNGEON =
             new ResourceLocation("minecraft", "chests/simple_dungeon");
-    private static final ResourceLocation HATBAG_COMMON =
-            new ResourceLocation(SIMPLE_HATS_ID, "hatbag_common");
-    private static final ResourceLocation HATBAG_UNCOMMON =
-            new ResourceLocation(SIMPLE_HATS_ID, "hatbag_uncommon");
-    private static final ResourceLocation END_WARRIOR_LOOT =
-            new ResourceLocation(SolarsMobs.MOD_ID, "entities/end_warrior");
     private static final ResourceLocation ARCHER_LOOT =
             new ResourceLocation(SolarsMobs.MOD_ID, "entities/archer");
     private static final String SUPPLEMENTARIES_ID = "supplementaries";
     private static final ResourceLocation QUIVER =
             new ResourceLocation(SUPPLEMENTARIES_ID, "quiver");
+
+    private static final Set<ResourceLocation> HATBAG_SKIP = Set.of();
+    private static final List<HatbagDrop> HATBAGS = List.of(
+            new HatbagDrop(new ResourceLocation(SIMPLE_HATS_ID, "hatbag_epic"), 0.01F, "solarsmobs_hatbag_epic"),
+            new HatbagDrop(new ResourceLocation(SIMPLE_HATS_ID, "hatbag_rare"), 0.03F, "solarsmobs_hatbag_rare"),
+            new HatbagDrop(new ResourceLocation(SIMPLE_HATS_ID, "hatbag_uncommon"), 0.07F, "solarsmobs_hatbag_uncommon"),
+            new HatbagDrop(new ResourceLocation(SIMPLE_HATS_ID, "hatbag_common"), 0.175F, "solarsmobs_hatbag_common")
+    );
 
     @SubscribeEvent
     public static void onLootTableLoad(LootTableLoadEvent event) {
@@ -47,11 +55,9 @@ public class ModLootHandler {
                     .build());
         }
 
-        if (SHARED_MOB_LOOT.equals(id)) {
-            addSimplyHatsPool(event, HATBAG_COMMON, 0.10F, "solarsmobs_simplyhats");
-        }
-        if (END_WARRIOR_LOOT.equals(id)) {
-            addSimplyHatsPool(event, HATBAG_UNCOMMON, 0.20F, "solarsmobs_simplyhats_uncommon");
+        if (isSolarMobLoot(id) && !HATBAG_SKIP.contains(id)) {
+            addHatbagPools(event);
+            addCoinPools(event, id);
         }
         if (ARCHER_LOOT.equals(id) && ModList.get().isLoaded(SUPPLEMENTARIES_ID)) {
             Item quiver = ForgeRegistries.ITEMS.getValue(QUIVER);
@@ -66,10 +72,22 @@ public class ModLootHandler {
         }
     }
 
-    private static void addSimplyHatsPool(LootTableLoadEvent event, ResourceLocation itemId, float chance, String poolName) {
+    private static boolean isSolarMobLoot(ResourceLocation id) {
+        return SolarsMobs.MOD_ID.equals(id.getNamespace())
+                && id.getPath().startsWith("entities/")
+                && !SHARED_MOB_LOOT.equals(id);
+    }
+
+    private static void addHatbagPools(LootTableLoadEvent event) {
         if (!ModList.get().isLoaded(SIMPLE_HATS_ID)) {
             return;
         }
+        for (HatbagDrop drop : HATBAGS) {
+            addSimplyHatsPool(event, drop.itemId(), drop.chance(), drop.poolName());
+        }
+    }
+
+    private static void addSimplyHatsPool(LootTableLoadEvent event, ResourceLocation itemId, float chance, String poolName) {
         Item hatbag = ForgeRegistries.ITEMS.getValue(itemId);
         if (hatbag == null || hatbag == Items.AIR) {
             return;
@@ -81,4 +99,46 @@ public class ModLootHandler {
                         .when(LootItemRandomChanceCondition.randomChance(chance)))
                 .build());
     }
+
+    private static void addCoinPools(LootTableLoadEvent event, ResourceLocation id) {
+        if (!RatCurrencyCompat.isLoaded()) {
+            return;
+        }
+        Item copper = RatCurrencyCompat.coin("copper_coin");
+        Item silver = RatCurrencyCompat.coin("silver_coin");
+        if (copper == Items.AIR) {
+            return;
+        }
+        String path = id.getPath();
+        float min;
+        float max;
+        boolean silverChance = false;
+        if (path.contains("thief") || path.contains("end_warrior")) {
+            min = 6.0F;
+            max = 24.0F;
+        } else if (path.contains("archer") || path.contains("templar") || path.contains("traveling_wizard")) {
+            min = 4.0F;
+            max = 20.0F;
+            silverChance = silver != Items.AIR;
+        } else {
+            min = 1.0F;
+            max = 8.0F;
+        }
+        event.getTable().addPool(LootPool.lootPool()
+                .name("solarsmobs_ratcurrency_copper")
+                .setRolls(ConstantValue.exactly(1.0F))
+                .add(LootItem.lootTableItem(copper)
+                        .apply(SetItemCountFunction.setCount(UniformGenerator.between(min, max))))
+                .build());
+        if (silverChance) {
+            event.getTable().addPool(LootPool.lootPool()
+                    .name("solarsmobs_ratcurrency_silver")
+                    .setRolls(ConstantValue.exactly(1.0F))
+                    .add(LootItem.lootTableItem(silver)
+                            .when(LootItemRandomChanceCondition.randomChance(0.08F)))
+                    .build());
+        }
+    }
+
+    private record HatbagDrop(ResourceLocation itemId, float chance, String poolName) {}
 }

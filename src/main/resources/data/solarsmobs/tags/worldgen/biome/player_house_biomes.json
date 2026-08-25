@@ -1,0 +1,6 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "#valhelsia_structures:has_structure/player_house", "required": false }
+  ]
+}

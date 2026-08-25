@@ -1,0 +1,17 @@
+{
+  "parent": "solarsmobs:whole_new_world",
+  "display": {
+    "icon": { "item": "minecraft:netherite_sword" },
+    "title": { "translate": "advancements.solarsmobs.mortal_enemy.title" },
+    "description": { "translate": "advancements.solarsmobs.mortal_enemy.description" },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "min_reputation": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -116,3 +116,85 @@ displayTest = "IGNORE_ALL_VERSION"
     versionRange="[11.0,)"
     ordering="AFTER"
     side="BOTH"
+
+# Optional Fantasy Armor — Thief and Traveling Wizard spawn gear
+[[dependencies.${mod_id}]]
+    modId="fantasy_armor"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+# Optional Simply More — Traveling Wizard quarterstaffs
+[[dependencies.${mod_id}]]
+    modId="simplymore"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+# Optional magic/crop mods — Traveling Wizard and Botanist trades
+[[dependencies.${mod_id}]]
+    modId="botania"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="mythicbotany"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="naturesaura"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="quark"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="mysticalagriculture"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="croptopia"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="gardentrails"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+# Optional Rat Currency — coins as mob drops and trader costs
+[[dependencies.${mod_id}]]
+    modId="ratcurrency"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+# Optional Valhelsia Structures — Botanist extra spawn in player houses
+[[dependencies.${mod_id}]]
+    modId="valhelsia_structures"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
