@@ -7,8 +7,10 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 
 import java.util.List;
 
@@ -31,8 +33,14 @@ public final class FemboyBackpackCompat {
     static void ensureBackpackSettingsInitialized() {
         try {
             Class.forName("net.p3pp3rf1y.sophisticatedbackpacks.common.gui.BackpackSettingsContainerMenu");
+        } catch (Throwable ignored) {
+        }
+        if (FMLEnvironment.dist != Dist.CLIENT) {
+            return;
+        }
+        try {
             Class.forName("net.p3pp3rf1y.sophisticatedbackpacks.settings.BackpackSettingsTabControl");
-        } catch (ClassNotFoundException ignored) {
+        } catch (Throwable ignored) {
         }
     }
 
