@@ -1,6 +1,6 @@
 package com.solarbiscuit.entity.travelingwizard;
 
-import com.solarbiscuit.compat.ratcurrency.RatCurrencyCompat;
+import com.solarbiscuit.ratlib.economy.CoinServices;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
@@ -38,23 +38,23 @@ final class TravelingWizardTrades {
     }
 
     private static ItemStack coinCostFor(ItemStack good, RandomSource random) {
-        if (!RatCurrencyCompat.isLoaded()) {
+        if (!CoinServices.isLoaded()) {
             return ItemStack.EMPTY;
         }
         ResourceLocation id = ForgeRegistries.ITEMS.getKey(good.getItem());
         String path = id == null ? "" : id.getPath();
         if (path.contains("alfsteel") || path.contains("alfheim_rune")) {
-            return RatCurrencyCompat.stack("sapphire_coin", 2 + random.nextInt(3));
+            return CoinServices.get().stack("sapphire_coin", 2 + random.nextInt(3));
         }
         if (path.contains("rune") || path.contains("tome") || path.contains("token")) {
             return random.nextBoolean()
-                    ? RatCurrencyCompat.stack("platinum_coin", 4 + random.nextInt(5))
-                    : RatCurrencyCompat.stack("sapphire_coin", 1);
+                    ? CoinServices.get().stack("platinum_coin", 4 + random.nextInt(5))
+                    : CoinServices.get().stack("sapphire_coin", 1);
         }
         if (path.contains("ingot") || path.contains("infused") || path.contains("dreamwood") || path.contains("pearl")) {
-            return RatCurrencyCompat.stack("platinum_coin", 1 + random.nextInt(3));
+            return CoinServices.get().stack("platinum_coin", 1 + random.nextInt(3));
         }
-        return RatCurrencyCompat.stack("gold_coin", 16 + random.nextInt(17));
+        return CoinServices.get().stack("gold_coin", 16 + random.nextInt(17));
     }
 
     private static List<ItemStack> catalog() {

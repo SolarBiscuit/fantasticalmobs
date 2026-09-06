@@ -1,0 +1,18 @@
+{
+  "name": "Templar",
+  "icon": "solarsmobs:templar_spawn_egg",
+  "category": "solarsmobs:mobs",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:entity",
+      "entity": "solarsmobs:templar",
+      "scale": 0.85,
+      "text": "Faction: $(l)Holy$()."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Wear or hold a Holy Cross, then offer a gold ingot (or a gold coin if Rat Currency is installed) to hire them. Templars rarely drop a Holy Cross of their own."
+    }
+  ]
+}

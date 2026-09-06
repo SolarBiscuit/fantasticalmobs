@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "solarsmobs:femboy",
+    "solarsmobs:thief",
+    "solarsmobs:templar",
+    "solarsmobs:end_warrior",
+    "solarsmobs:archer",
+    "solarsmobs:arborist",
+    "solarsmobs:botanist",
+    "solarsmobs:traveling_wizard",
+    "solarsmobs:milliner",
+    "solarsmobs:bard"
+  ]
+}

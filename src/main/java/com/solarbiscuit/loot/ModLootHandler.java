@@ -1,7 +1,9 @@
 package com.solarbiscuit.loot;
 
 import com.solarbiscuit.SolarsMobs;
-import com.solarbiscuit.compat.ratcurrency.RatCurrencyCompat;
+import com.solarbiscuit.ratlib.economy.CoinServices;
+import com.solarbiscuit.ratlib.loot.ConfigDropChanceCondition;
+import com.solarbiscuit.config.SolarsMobsServerConfig;
 import com.solarbiscuit.registry.ModItems;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -36,10 +38,10 @@ public class ModLootHandler {
 
     private static final Set<ResourceLocation> HATBAG_SKIP = Set.of();
     private static final List<HatbagDrop> HATBAGS = List.of(
-            new HatbagDrop(new ResourceLocation(SIMPLE_HATS_ID, "hatbag_epic"), 0.01F, "solarsmobs_hatbag_epic"),
-            new HatbagDrop(new ResourceLocation(SIMPLE_HATS_ID, "hatbag_rare"), 0.03F, "solarsmobs_hatbag_rare"),
-            new HatbagDrop(new ResourceLocation(SIMPLE_HATS_ID, "hatbag_uncommon"), 0.07F, "solarsmobs_hatbag_uncommon"),
-            new HatbagDrop(new ResourceLocation(SIMPLE_HATS_ID, "hatbag_common"), 0.175F, "solarsmobs_hatbag_common")
+            new HatbagDrop(new ResourceLocation(SIMPLE_HATS_ID, "hatbag_epic"), SolarsMobsServerConfig.HATBAG_EPIC, "solarsmobs_hatbag_epic"),
+            new HatbagDrop(new ResourceLocation(SIMPLE_HATS_ID, "hatbag_rare"), SolarsMobsServerConfig.HATBAG_RARE, "solarsmobs_hatbag_rare"),
+            new HatbagDrop(new ResourceLocation(SIMPLE_HATS_ID, "hatbag_uncommon"), SolarsMobsServerConfig.HATBAG_UNCOMMON, "solarsmobs_hatbag_uncommon"),
+            new HatbagDrop(new ResourceLocation(SIMPLE_HATS_ID, "hatbag_common"), SolarsMobsServerConfig.HATBAG_COMMON, "solarsmobs_hatbag_common")
     );
 
     @SubscribeEvent
@@ -51,7 +53,8 @@ public class ModLootHandler {
                     .name("solarsmobs_thieves_guild_necklace")
                     .setRolls(ConstantValue.exactly(1.0F))
                     .add(LootItem.lootTableItem(ModItems.THIEVES_GUILD_NECKLACE.get())
-                            .when(LootItemRandomChanceCondition.randomChance(0.001F)))
+                            .when(LootItemRandomChanceCondition.randomChance(
+                                    SolarsMobsServerConfig.DUNGEON_NECKLACE.get().floatValue())))
                     .build());
         }
 
@@ -66,7 +69,9 @@ public class ModLootHandler {
                         .name("solarsmobs_supplementaries_quiver")
                         .setRolls(ConstantValue.exactly(1.0F))
                         .add(LootItem.lootTableItem(quiver)
-                                .when(LootItemRandomChanceCondition.randomChance(0.05F)))
+                                .when(LootItemRandomChanceCondition.randomChance(
+                                        SolarsMobsServerConfig.QUIVER.get().floatValue()))
+                                .when(ConfigDropChanceCondition.builder()))
                         .build());
             }
         }
@@ -83,7 +88,7 @@ public class ModLootHandler {
             return;
         }
         for (HatbagDrop drop : HATBAGS) {
-            addSimplyHatsPool(event, drop.itemId(), drop.chance(), drop.poolName());
+            addSimplyHatsPool(event, drop.itemId(), drop.chance().get().floatValue(), drop.poolName());
         }
     }
 
@@ -96,20 +101,24 @@ public class ModLootHandler {
                 .name(poolName)
                 .setRolls(ConstantValue.exactly(1.0F))
                 .add(LootItem.lootTableItem(hatbag)
-                        .when(LootItemRandomChanceCondition.randomChance(chance)))
+                        .when(LootItemRandomChanceCondition.randomChance(chance))
+                        .when(ConfigDropChanceCondition.builder()))
                 .build());
     }
 
     private static void addCoinPools(LootTableLoadEvent event, ResourceLocation id) {
-        if (!RatCurrencyCompat.isLoaded()) {
+        if (!CoinServices.isLoaded()) {
             return;
         }
-        Item copper = RatCurrencyCompat.coin("copper_coin");
-        Item silver = RatCurrencyCompat.coin("silver_coin");
+        Item copper = CoinServices.get().coin("copper_coin");
+        Item silver = CoinServices.get().coin("silver_coin");
         if (copper == Items.AIR) {
             return;
         }
         String path = id.getPath();
+        if (path.contains("bard")) {
+            return;
+        }
         float min;
         float max;
         boolean silverChance = false;
@@ -128,6 +137,7 @@ public class ModLootHandler {
                 .name("solarsmobs_ratcurrency_copper")
                 .setRolls(ConstantValue.exactly(1.0F))
                 .add(LootItem.lootTableItem(copper)
+                        .when(ConfigDropChanceCondition.builder())
                         .apply(SetItemCountFunction.setCount(UniformGenerator.between(min, max))))
                 .build());
         if (silverChance) {
@@ -135,10 +145,12 @@ public class ModLootHandler {
                     .name("solarsmobs_ratcurrency_silver")
                     .setRolls(ConstantValue.exactly(1.0F))
                     .add(LootItem.lootTableItem(silver)
-                            .when(LootItemRandomChanceCondition.randomChance(0.08F)))
+                            .when(LootItemRandomChanceCondition.randomChance(
+                                    SolarsMobsServerConfig.SILVER_COIN.get().floatValue()))
+                            .when(ConfigDropChanceCondition.builder()))
                     .build());
         }
     }
 
-    private record HatbagDrop(ResourceLocation itemId, float chance, String poolName) {}
+    private record HatbagDrop(ResourceLocation itemId, net.minecraftforge.common.ForgeConfigSpec.DoubleValue chance, String poolName) {}
 }

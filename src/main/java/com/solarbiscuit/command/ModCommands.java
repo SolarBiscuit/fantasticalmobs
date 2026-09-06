@@ -1,14 +1,15 @@
 package com.solarbiscuit.command;
 
 import com.solarbiscuit.SolarsMobs;
-import com.solarbiscuit.faction.Faction;
-import com.solarbiscuit.network.ModNetwork;
-import com.solarbiscuit.network.TogglePopupsPacket;
-import com.solarbiscuit.reputation.ReputationService;
-import com.solarbiscuit.reputation.ReputationThresholds;
+import com.solarbiscuit.ratrep.RatRep;
+import com.solarbiscuit.ratrep.command.ReputationScoreboards;
+import com.solarbiscuit.ratrep.faction.Faction;
+import com.solarbiscuit.ratrep.faction.FactionRegistry;
+import com.solarbiscuit.ratrep.network.TogglePopupsPacket;
+import com.solarbiscuit.ratrep.reputation.ReputationService;
+import com.solarbiscuit.ratrep.reputation.ReputationThresholds;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
@@ -17,14 +18,13 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-
-import java.util.Arrays;
-import java.util.Locale;
 
 @Mod.EventBusSubscriber(modid = SolarsMobs.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class ModCommands {
@@ -33,7 +33,7 @@ public final class ModCommands {
 
     private static final SuggestionProvider<CommandSourceStack> FACTIONS = (ctx, builder) ->
             SharedSuggestionProvider.suggest(
-                    Arrays.stream(Faction.values()).map(f -> f.name().toLowerCase(Locale.ROOT)), builder);
+                    FactionRegistry.all().stream().map(faction -> faction.id().toString()), builder);
 
     private ModCommands() {}
 
@@ -52,19 +52,19 @@ public final class ModCommands {
                                 .executes(ModCommands::showReputation))
                         .then(Commands.literal("add")
                                 .requires(source -> source.hasPermission(2))
-                                .then(Commands.argument("faction", StringArgumentType.word()).suggests(FACTIONS)
+                                .then(Commands.argument("faction", ResourceLocationArgument.id()).suggests(FACTIONS)
                                         .then(Commands.argument("amount", IntegerArgumentType.integer())
                                                 .then(Commands.argument("player", EntityArgument.player())
                                                         .executes(ctx -> mutate(ctx, Mutate.ADD))))))
                         .then(Commands.literal("subtract")
                                 .requires(source -> source.hasPermission(2))
-                                .then(Commands.argument("faction", StringArgumentType.word()).suggests(FACTIONS)
+                                .then(Commands.argument("faction", ResourceLocationArgument.id()).suggests(FACTIONS)
                                         .then(Commands.argument("amount", IntegerArgumentType.integer())
                                                 .then(Commands.argument("player", EntityArgument.player())
                                                         .executes(ctx -> mutate(ctx, Mutate.SUBTRACT))))))
                         .then(Commands.literal("set")
                                 .requires(source -> source.hasPermission(2))
-                                .then(Commands.argument("faction", StringArgumentType.word()).suggests(FACTIONS)
+                                .then(Commands.argument("faction", ResourceLocationArgument.id()).suggests(FACTIONS)
                                         .then(Commands.argument("amount", IntegerArgumentType.integer())
                                                 .then(Commands.argument("player", EntityArgument.player())
                                                         .executes(ctx -> mutate(ctx, Mutate.SET))))))
@@ -81,7 +81,7 @@ public final class ModCommands {
 
     private static int popups(CommandContext<CommandSourceStack> ctx, byte mode) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
-        ModNetwork.sendTo(player, new TogglePopupsPacket(mode));
+        RatRep.NETWORK.sendTo(player, new TogglePopupsPacket(mode));
         ctx.getSource().sendSuccess(() -> Component.translatable("command.solarsmobs.popups.sent"), false);
         return 1;
     }
@@ -106,25 +106,31 @@ public final class ModCommands {
     }
 
     private static int mutate(CommandContext<CommandSourceStack> ctx, Mutate mode) throws CommandSyntaxException {
-        Faction faction = parseFaction(StringArgumentType.getString(ctx, "faction"));
+        ResourceLocation factionId = parseFaction(ResourceLocationArgument.getId(ctx, "faction"));
         int amount = IntegerArgumentType.getInteger(ctx, "amount");
         ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
         int result = switch (mode) {
-            case ADD -> ReputationService.adjust(target, faction, amount);
-            case SUBTRACT -> ReputationService.adjust(target, faction, -amount);
-            case SET -> ReputationService.set(target, faction, amount);
+            case ADD -> ReputationService.adjust(target, factionId, amount);
+            case SUBTRACT -> ReputationService.adjust(target, factionId, -amount);
+            case SET -> ReputationService.set(target, factionId, amount);
         };
         ctx.getSource().sendSuccess(() -> Component.translatable("command.solarsmobs.reputation.set",
-                target.getName(), ReputationThresholds.factionName(faction), result), true);
+                target.getName(), ReputationThresholds.factionName(factionId), result), true);
         return 1;
     }
 
-    private static Faction parseFaction(String raw) throws CommandSyntaxException {
-        try {
-            return Faction.valueOf(raw.toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException ignored) {
-            throw UNKNOWN_FACTION.create(raw);
+    private static ResourceLocation parseFaction(ResourceLocation id) throws CommandSyntaxException {
+        Faction faction = FactionRegistry.get(id);
+        if (faction == null && id.getNamespace().equals("minecraft")) {
+            faction = FactionRegistry.get(RatRep.id(id.getPath()));
+            if (faction != null) {
+                return faction.id();
+            }
         }
+        if (faction == null) {
+            throw UNKNOWN_FACTION.create(id.toString());
+        }
+        return id;
     }
 
     private enum Mutate {

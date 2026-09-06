@@ -3,9 +3,9 @@ package com.solarbiscuit.entity.femboy;
 import com.solarbiscuit.advancement.ModAdvancements;
 import com.solarbiscuit.compat.sophisticatedbackpacks.FemboyBackpackCompat;
 import com.solarbiscuit.compat.sophisticatedstorage.FemboyStorageCompat;
-import com.solarbiscuit.faction.Faction;
+import com.solarbiscuit.ratlib.entity.crowd.CrowdAwareStrollGoal;
+import com.solarbiscuit.ratrep.faction.Factioned;
 import com.solarbiscuit.faction.FactionRelations;
-import com.solarbiscuit.faction.Factioned;
 import com.solarbiscuit.inventory.femboy.FemboyMenu;
 import com.solarbiscuit.registry.ModEntities;
 import com.solarbiscuit.registry.ModFluids;
@@ -15,9 +15,14 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
@@ -25,6 +30,8 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -37,6 +44,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
@@ -44,23 +52,63 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandlerItem;
 import net.minecraftforge.network.NetworkHooks;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumSet;
 
 public class FemboyEntity extends TamableAnimal implements Factioned {
+    public static final int AETHER_SKINS = 10;
+    private static final EntityDataAccessor<Boolean> DATA_AETHER_SPAWN =
+            SynchedEntityData.defineId(FemboyEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_AETHER_SKIN =
+            SynchedEntityData.defineId(FemboyEntity.class, EntityDataSerializers.INT);
+
     private SimpleContainer inventory = new SimpleContainer(27);
     private boolean isLargeChest = false;
     private boolean lastNearbySneak;
     private final long[] sneakPressTimes = new long[3];
     private int sneakPressCount;
     private int sneakMimicTicks;
+    private int frontScanCooldown;
+    private Player cachedFrontPlayer;
 
     public FemboyEntity(EntityType<? extends TamableAnimal> type, Level level) {
         super(type, level);
     }
 
     @Override
-    public Faction getFaction() {
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_AETHER_SPAWN, false);
+        this.entityData.define(DATA_AETHER_SKIN, 0);
+    }
+
+    public boolean spawnedInAether() {
+        return this.entityData.get(DATA_AETHER_SPAWN);
+    }
+
+    public int getAetherSkinIndex() {
+        return this.entityData.get(DATA_AETHER_SKIN);
+    }
+
+    public void setAetherSpawn(boolean aether, int skin) {
+        this.entityData.set(DATA_AETHER_SPAWN, aether);
+        this.entityData.set(DATA_AETHER_SKIN, Math.floorMod(skin, AETHER_SKINS));
+    }
+
+    @Nullable
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason,
+                                        @Nullable SpawnGroupData spawnData, @Nullable CompoundTag dataTag) {
+        SpawnGroupData data = super.finalizeSpawn(level, difficulty, reason, spawnData, dataTag);
+        if (com.solarbiscuit.world.DimensionIds.isAether(level)) {
+            setAetherSpawn(true, this.random.nextInt(AETHER_SKINS));
+        }
+        return data;
+    }
+
+    @Override
+    public ResourceLocation getFactionId() {
         return FactionRelations.femboyFaction(this);
     }
 
@@ -102,7 +150,7 @@ public class FemboyEntity extends TamableAnimal implements Factioned {
         });
 
         this.goalSelector.addGoal(4, new FollowOwnerGoal(this, 1.5D, 10.0F, 2.0F, false));
-        this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 1.5D));
+        this.goalSelector.addGoal(5, new CrowdAwareStrollGoal(this, 1.5D));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F, 0.02F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
 
@@ -264,6 +312,8 @@ public class FemboyEntity extends TamableAnimal implements Factioned {
     public void addAdditionalSaveData(@NotNull CompoundTag compound) {
         super.addAdditionalSaveData(compound);
         compound.putBoolean("IsLargeChest", this.isLargeChest);
+        compound.putBoolean("SpawnedInAether", spawnedInAether());
+        compound.putInt("AetherSkinIndex", getAetherSkinIndex());
         ListTag listtag = new ListTag();
         for (int i = 0; i < this.inventory.getContainerSize(); ++i) {
             ItemStack itemstack = this.inventory.getItem(i);
@@ -282,6 +332,7 @@ public class FemboyEntity extends TamableAnimal implements Factioned {
     public void readAdditionalSaveData(@NotNull CompoundTag compound) {
         super.readAdditionalSaveData(compound);
         this.isLargeChest = compound.getBoolean("IsLargeChest");
+        setAetherSpawn(compound.getBoolean("SpawnedInAether"), compound.getInt("AetherSkinIndex"));
         this.inventory = new SimpleContainer(this.isLargeChest ? 54 : 27);
         ListTag listtag = compound.getList("Items", 10);
         for (int i = 0; i < listtag.size(); ++i) {
@@ -368,6 +419,11 @@ public class FemboyEntity extends TamableAnimal implements Factioned {
     }
 
     private Player findPlayerInFront() {
+        if (this.frontScanCooldown > 0) {
+            this.frontScanCooldown--;
+            return this.cachedFrontPlayer != null && this.cachedFrontPlayer.isAlive() ? this.cachedFrontPlayer : null;
+        }
+        this.frontScanCooldown = 8;
         AABB box = this.getBoundingBox().inflate(3.5D, 1.0D, 3.5D);
         Player best = null;
         for (Player player : this.level().getEntitiesOfClass(Player.class, box)) {
@@ -388,12 +444,14 @@ public class FemboyEntity extends TamableAnimal implements Factioned {
                 continue;
             }
             if (player.isShiftKeyDown()) {
+                this.cachedFrontPlayer = player;
                 return player;
             }
             if (best == null) {
                 best = player;
             }
         }
+        this.cachedFrontPlayer = best;
         return best;
     }
 

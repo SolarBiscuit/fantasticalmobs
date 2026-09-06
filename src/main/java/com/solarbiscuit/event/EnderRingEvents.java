@@ -3,9 +3,9 @@ package com.solarbiscuit.event;
 import com.solarbiscuit.SolarsMobs;
 import com.solarbiscuit.advancement.ModAdvancements;
 import com.solarbiscuit.entity.endwarrior.EndWarriorEntity;
-import com.solarbiscuit.faction.Faction;
+import com.solarbiscuit.ratrep.faction.Factioned;
+import com.solarbiscuit.ratrep.faction.Factions;
 import com.solarbiscuit.faction.FactionRelations;
-import com.solarbiscuit.faction.Factioned;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -147,6 +147,6 @@ public class EnderRingEvents {
         if (isEndermanLike(entity)) {
             return true;
         }
-        return entity instanceof Factioned factioned && factioned.getFaction() == Faction.ENDER;
+        return entity instanceof Factioned factioned && Factions.ENDER.equals(factioned.getFactionId());
     }
 }

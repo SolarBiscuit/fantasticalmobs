@@ -3,6 +3,7 @@ package com.solarbiscuit.registry;
 import com.solarbiscuit.SolarsMobs;
 import com.solarbiscuit.entity.archer.ArcherEntity;
 import com.solarbiscuit.entity.arborist.ArboristEntity;
+import com.solarbiscuit.entity.bard.BardEntity;
 import com.solarbiscuit.entity.botanist.BotanistEntity;
 import com.solarbiscuit.entity.endwarrior.EndWarriorEntity;
 import com.solarbiscuit.entity.femboy.FemboyEntity;
@@ -10,6 +11,7 @@ import com.solarbiscuit.entity.milliner.MillinerEntity;
 import com.solarbiscuit.entity.templar.TemplarEntity;
 import com.solarbiscuit.entity.thief.ThiefEntity;
 import com.solarbiscuit.entity.travelingwizard.TravelingWizardEntity;
+import com.solarbiscuit.ratlib.registry.MobEntry;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -68,6 +70,11 @@ public class ModEntities {
                     .sized(0.6F, 1.8F)
                     .build(SolarsMobs.MOD_ID + ":milliner"));
 
+    public static final RegistryObject<EntityType<BardEntity>> BARD =
+            ENTITY_TYPES.register("bard", () -> EntityType.Builder.of(BardEntity::new, MobCategory.CREATURE)
+                    .sized(0.6F, 1.8F)
+                    .build(SolarsMobs.MOD_ID + ":bard"));
+
     public static void register(IEventBus eventBus) {
         ENTITY_TYPES.register(eventBus);
     }
@@ -85,6 +92,8 @@ public class ModEntities {
             event.accept(ModItems.THIEVES_GUILD_NECKLACE.get());
             event.accept(ModItems.HOLY_CROSS.get());
             event.accept(ModItems.SACRED_ENDER_RING.get());
+            event.accept(ModItems.GUITAR_PICK.get());
+            event.accept(ModItems.SOLARS_MOBS_GUIDE.get().getDefaultInstance());
         }
     }
 }

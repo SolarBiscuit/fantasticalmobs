@@ -1,0 +1,14 @@
+{
+  "name": "Holy Cross",
+  "icon": "solarsmobs:holy_cross",
+  "category": "solarsmobs:items",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "solarsmobs:holy_cross",
+      "link_recipe": true,
+      "text": "Wear this charm or hold it to recruit Templars with gold ingots (or gold coins). Templars rarely drop one."
+    }
+  ]
+}

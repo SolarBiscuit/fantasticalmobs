@@ -1,0 +1,13 @@
+{
+  "name": "Solar's Mob Guide",
+  "icon": "solarsmobs:solars_mobs_guide",
+  "category": "solarsmobs:items",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "solarsmobs:solars_mobs_guide",
+      "text": "Given once when you first join a world. Akashic Tome and Eccentric Tome can wrap this book because it carries Patchouli's book tag."
+    }
+  ]
+}

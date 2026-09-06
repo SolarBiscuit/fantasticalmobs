@@ -1,0 +1,14 @@
+{
+  "name": "Thieves Guild Necklace",
+  "icon": "solarsmobs:thieves_guild_necklace",
+  "category": "solarsmobs:items",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "solarsmobs:thieves_guild_necklace",
+      "link_recipe": true,
+      "text": "Thieves ignore you until you attack them. Rare thief drop (about 0.2%) and sometimes found in dungeon chests."
+    }
+  ]
+}

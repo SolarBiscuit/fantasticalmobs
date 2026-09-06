@@ -3,7 +3,7 @@
   "biomes": "#solarsmobs:end_warrior_spawns",
   "spawners": {
     "type": "solarsmobs:end_warrior",
-    "weight": 8,
+    "weight": 5,
     "minCount": 1,
     "maxCount": 2
   }

@@ -1,20 +1,21 @@
 package com.solarbiscuit.entity.templar;
 
 import com.solarbiscuit.advancement.ModAdvancements;
-import com.solarbiscuit.compat.ratcurrency.RatCurrencyCompat;
+import com.solarbiscuit.ratlib.economy.CoinServices;
 import com.solarbiscuit.compat.simplyswords.SimplySwordsCompat;
-import com.solarbiscuit.entity.EquipmentDrops;
-import com.solarbiscuit.faction.Faction;
+import com.solarbiscuit.ratlib.entity.DelegatingNeutralMob;
+import com.solarbiscuit.ratlib.entity.PersistentAngerStore;
+import com.solarbiscuit.ratlib.entity.EquipmentDrops;
+import com.solarbiscuit.ratrep.faction.Factioned;
+import com.solarbiscuit.ratrep.faction.Factions;
 import com.solarbiscuit.faction.FactionRelations;
-import com.solarbiscuit.faction.Factioned;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.TimeUtil;
-import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -24,7 +25,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -34,7 +34,8 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
-import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import com.solarbiscuit.ratlib.entity.crowd.CrowdAwareStrollGoal;
+import com.solarbiscuit.ratlib.entity.crowd.CrowdAwareTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.TargetGoal;
@@ -49,14 +50,11 @@ import org.jetbrains.annotations.Nullable;
 import java.util.EnumSet;
 import java.util.UUID;
 
-public class TemplarEntity extends PathfinderMob implements NeutralMob, Factioned {
+public class TemplarEntity extends PathfinderMob implements DelegatingNeutralMob, Factioned {
     public static final int HIRE_TICKS_PER_INGOT = 1800;
     public static final int HIRE_TICKS_PER_GOLD_COIN = 1200;
-    private static final UniformInt PERSISTENT_ANGER_TIME = TimeUtil.rangeOfSeconds(20, 39);
 
-    private int remainingPersistentAngerTime;
-    @Nullable
-    private UUID persistentAngerTarget;
+    private final PersistentAngerStore anger = new PersistentAngerStore();
     private int remainingHireTicks;
     @Nullable
     private UUID recruiterUUID;
@@ -67,8 +65,13 @@ public class TemplarEntity extends PathfinderMob implements NeutralMob, Factione
     }
 
     @Override
-    public Faction getFaction() {
-        return Faction.HOLY;
+    public PersistentAngerStore ratlibAnger() {
+        return this.anger;
+    }
+
+    @Override
+    public ResourceLocation getFactionId() {
+        return Factions.HOLY;
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -85,7 +88,7 @@ public class TemplarEntity extends PathfinderMob implements NeutralMob, Factione
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.2D, false));
         this.goalSelector.addGoal(3, new FollowRecruiterGoal(this));
-        this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8D) {
+        this.goalSelector.addGoal(5, new CrowdAwareStrollGoal(this, 0.8D) {
             @Override
             public boolean canUse() {
                 return !TemplarEntity.this.isHired() && super.canUse();
@@ -105,7 +108,7 @@ public class TemplarEntity extends PathfinderMob implements NeutralMob, Factione
             }
         });
         this.targetSelector.addGoal(2, new ProtectRecruiterGoal(this));
-        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false,
+        this.targetSelector.addGoal(3, new CrowdAwareTargetGoal<>(this, LivingEntity.class, 10, true, false,
                 FactionRelations::isHolyFoe));
         this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
                 living -> living instanceof Player player
@@ -149,16 +152,25 @@ public class TemplarEntity extends PathfinderMob implements NeutralMob, Factione
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        boolean goldIngot = stack.is(Items.GOLD_INGOT);
+        boolean goldCoinHeld = CoinServices.get().isGoldCoin(stack);
+        boolean goldFromPurse = !goldIngot && !goldCoinHeld
+                && CoinServices.isLoaded()
+                && CoinServices.get().count(player, "gold_coin") >= 1;
         int hireTicks = 0;
-        if (stack.is(Items.GOLD_INGOT)) {
+        if (goldIngot) {
             hireTicks = HIRE_TICKS_PER_INGOT;
-        } else if (RatCurrencyCompat.isGoldCoin(stack)) {
+        } else if (goldCoinHeld || goldFromPurse) {
             hireTicks = HIRE_TICKS_PER_GOLD_COIN;
         }
         if (hireTicks > 0 && FactionRelations.hasHolyCross(player)) {
             if (!this.level().isClientSide) {
                 if (!player.getAbilities().instabuild) {
-                    stack.shrink(1);
+                    if (goldIngot || goldCoinHeld) {
+                        stack.shrink(1);
+                    } else if (!CoinServices.get().tryTake(player, "gold_coin", 1)) {
+                        return InteractionResult.FAIL;
+                    }
                 }
                 if (this.recruiterUUID != null && !this.recruiterUUID.equals(player.getUUID())) {
                     this.remainingHireTicks = 0;
@@ -239,7 +251,7 @@ public class TemplarEntity extends PathfinderMob implements NeutralMob, Factione
         if (FactionRelations.cannotAttackPlayer(this, target)) {
             return false;
         }
-        if (target instanceof TemplarEntity || (target instanceof Factioned factioned && factioned.getFaction() == Faction.HOLY)) {
+        if (target instanceof TemplarEntity || (target instanceof Factioned factioned && Factions.HOLY.equals(factioned.getFactionId()))) {
             return false;
         }
         return super.canAttack(target);
@@ -270,32 +282,6 @@ public class TemplarEntity extends PathfinderMob implements NeutralMob, Factione
         if (tag.hasUUID("Recruiter")) {
             this.recruiterUUID = tag.getUUID("Recruiter");
         }
-    }
-
-    @Override
-    public void startPersistentAngerTimer() {
-        this.setRemainingPersistentAngerTime(PERSISTENT_ANGER_TIME.sample(this.random));
-    }
-
-    @Override
-    public void setRemainingPersistentAngerTime(int time) {
-        this.remainingPersistentAngerTime = time;
-    }
-
-    @Override
-    public int getRemainingPersistentAngerTime() {
-        return this.remainingPersistentAngerTime;
-    }
-
-    @Override
-    public void setPersistentAngerTarget(@Nullable UUID target) {
-        this.persistentAngerTarget = target;
-    }
-
-    @Nullable
-    @Override
-    public UUID getPersistentAngerTarget() {
-        return this.persistentAngerTarget;
     }
 
     private static class FollowRecruiterGoal extends Goal {
@@ -348,7 +334,7 @@ public class TemplarEntity extends PathfinderMob implements NeutralMob, Factione
             }
             this.templar.getLookControl().setLookAt(this.recruiter, 10.0F, this.templar.getMaxHeadXRot());
             if (--this.timeToRecalcPath <= 0) {
-                this.timeToRecalcPath = 10;
+                this.timeToRecalcPath = com.solarbiscuit.ratlib.entity.crowd.CrowdPathing.recastInterval(this.templar);
                 if (this.templar.distanceToSqr(this.recruiter) >= 1024.0D && this.templar.level() instanceof ServerLevel) {
                     this.templar.teleportTo(this.recruiter.getX(), this.recruiter.getY(), this.recruiter.getZ());
                 } else {

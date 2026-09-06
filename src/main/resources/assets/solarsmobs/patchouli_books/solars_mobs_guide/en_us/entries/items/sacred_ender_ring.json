@@ -1,0 +1,14 @@
+{
+  "name": "Sacred Ender Ring",
+  "icon": "solarsmobs:sacred_ender_ring",
+  "category": "solarsmobs:items",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "solarsmobs:sacred_ender_ring",
+      "link_recipe": true,
+      "text": "Endermen ignore your gaze and lose aggro while you wear it. Grants Resistance in The End. Dropped by End Warriors."
+    }
+  ]
+}

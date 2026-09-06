@@ -1,6 +1,7 @@
 package com.solarbiscuit.registry;
 
 import com.solarbiscuit.SolarsMobs;
+import com.solarbiscuit.ratlib.registry.MobEntry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -23,6 +24,8 @@ public class ModCreativeTabs {
                 output.accept(ModItems.THIEVES_GUILD_NECKLACE.get());
                 output.accept(ModItems.HOLY_CROSS.get());
                 output.accept(ModItems.SACRED_ENDER_RING.get());
+                output.accept(ModItems.GUITAR_PICK.get());
+                output.accept(ModItems.SOLARS_MOBS_GUIDE.get().getDefaultInstance());
             })
             .build());
 }

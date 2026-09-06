@@ -2,6 +2,7 @@ package com.solarbiscuit.registry;
 
 import com.solarbiscuit.entity.archer.ArcherEntity;
 import com.solarbiscuit.entity.arborist.ArboristEntity;
+import com.solarbiscuit.entity.bard.BardEntity;
 import com.solarbiscuit.entity.botanist.BotanistEntity;
 import com.solarbiscuit.entity.endwarrior.EndWarriorEntity;
 import com.solarbiscuit.entity.femboy.FemboyEntity;
@@ -16,7 +17,8 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.levelgen.Heightmap;
 
-import com.solarbiscuit.world.VillageNearby;
+import com.solarbiscuit.ratlib.registry.MobEntry;
+import com.solarbiscuit.ratlib.spawn.VillageNearby;
 
 import java.util.List;
 
@@ -100,12 +102,21 @@ public final class MobCatalog {
             () -> MillinerEntity.createAttributes().build(),
             SpawnPlacements.Type.ON_GROUND,
             Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-            VillageNearby::checkMillinerSpawn,
+            VillageNearby::checkVillageSpawn,
             () -> ModItems.MILLINER_SPAWN_EGG
     );
 
+    public static final MobEntry<BardEntity> BARD = new MobEntry<>(
+            ModEntities.BARD,
+            () -> BardEntity.createAttributes().build(),
+            SpawnPlacements.Type.ON_GROUND,
+            Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+            Mob::checkMobSpawnRules,
+            () -> ModItems.BARD_SPAWN_EGG
+    );
+
     public static final List<MobEntry<?>> ALL = List.of(
-            FEMBOY, THIEF, TEMPLAR, END_WARRIOR, ARCHER, ARBORIST, BOTANIST, TRAVELING_WIZARD, MILLINER);
+            FEMBOY, THIEF, TEMPLAR, END_WARRIOR, ARCHER, ARBORIST, BOTANIST, TRAVELING_WIZARD, MILLINER, BARD);
 
     private MobCatalog() {}
 }

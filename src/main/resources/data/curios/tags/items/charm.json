@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "solarsmobs:holy_cross"
+    "solarsmobs:holy_cross",
+    "solarsmobs:guitar_pick"
   ]
 }

@@ -4,6 +4,7 @@ plugins {
     id 'maven-publish'
     id 'net.minecraftforge.gradle' version '[6.0,6.2)'
 }
+apply from: 'version-increment.gradle'
 
 // UPDATE THIS: These reference variables defined in your gradle.properties file.
 // Make sure gradle.properties has: mod_id=solarsmobs, mod_group_id=com.solarbiscuit, mod_version=1.0.0
@@ -20,11 +21,9 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
 
 minecraft {
-    // UPDATE THIS: Set in gradle.properties (mapping_channel=official, mapping_version=1.20.1)
     mappings channel: mapping_channel, version: mapping_version
     accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
 
-    // Copy resources from IDE to the run directory
     copyIdeResources = true
 
     runs {
@@ -68,28 +67,50 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 repositories {
     maven {
+        name = "BlameJared"
+        url = "https://maven.blamejared.com"
+    }
+    maven {
         name = "Illusive Soulworks"
         url = "https://maven.theillusivec4.top/"
     }
-    flatDir {
-        dirs 'OtherModRef'
+    maven {
+        name = "Modrinth"
+        url = "https://api.modrinth.com/maven"
+    }
+    maven {
+        name = "RatLib local"
+        url = uri(file("${rootDir}/../[1.20.1]RatLib/mcmodsrepo"))
+    }
+    maven {
+        name = "RatRep local"
+        url = uri(file("${rootDir}/../[1.20.1] RatRep/mcmodsrepo"))
     }
 }
 
 dependencies {
     minecraft "net.minecraftforge:forge:1.20.1-47.4.16"
+    implementation fg.deobf("com.solarbiscuit:ratlib:${ratlib_version}")
+    implementation fg.deobf("com.solarbiscuit:ratrep:${ratrep_version}")
 
     // Curios API (Forge 1.20.1) — https://docs.illusivesoulworks.com/category/curios
     compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}:api")
     runtimeOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}")
 
-    // Optional Sophisticated Storage / Core / Backpacks — local jars in OtherModRef (deobf to official mappings)
-    compileOnly fg.deobf("blank:sophisticatedcore:1.20.1-1.3.5.1505")
-    compileOnly fg.deobf("blank:sophisticatedstorage:1.20.1-1.4.25.1488")
-    compileOnly fg.deobf("blank:sophisticatedbackpacks:1.20.1-3.24.24.1538")
-
-    // Optional Jade — entity tooltip providers; discovered via @WailaPlugin when Jade is present
-    compileOnly fg.deobf("blank:Jade:1.20.1-Forge-11.13.2")
+    // compileOnly APIs for optional mods (mods.toml mandatory=false). Prefer local OtherModRef jars when present.
+    def addOptionalCompileOnly = { String localFileName, String mavenCoord ->
+        def localJar = file("OtherModRef/${localFileName}")
+        if (localJar.exists()) {
+            compileOnly fg.deobf(files(localJar))
+        } else {
+            compileOnly fg.deobf(mavenCoord)
+        }
+    }
+    addOptionalCompileOnly("sophisticatedcore-1.20.1-1.3.5.1505.jar", "maven.modrinth:sophisticated-core:1.20.1-1.3.5.1505")
+    addOptionalCompileOnly("sophisticatedstorage-1.20.1-1.4.25.1488.jar", "maven.modrinth:sophisticated-storage:1.20.1-1.4.25.1488")
+    addOptionalCompileOnly("sophisticatedbackpacks-1.20.1-3.24.24.1538.jar", "maven.modrinth:sophisticated-backpacks:1.20.1-3.24.24.1538")
+    addOptionalCompileOnly("Jade-1.20.1-Forge-11.13.2.jar", "maven.modrinth:jade:11.13.2+forge")
+    addOptionalCompileOnly("Patchouli-1.20.1-84-FORGE.jar", "vazkii.patchouli:Patchouli:1.20.1-84-FORGE")
 }
 
 tasks.named('processResources', ProcessResources).configure {

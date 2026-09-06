@@ -5,6 +5,7 @@
       "rolls": 1,
       "bonus_rolls": 0,
       "conditions": [
+        { "condition": "ratlib:drop_rate" },
         {
           "condition": "minecraft:random_chance",
           "chance": 0.3
@@ -32,6 +33,7 @@
       "rolls": 1,
       "bonus_rolls": 0,
       "conditions": [
+        { "condition": "ratlib:drop_rate" },
         {
           "condition": "minecraft:random_chance",
           "chance": 0.002

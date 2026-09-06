@@ -1,0 +1,18 @@
+{
+  "name": "Thief",
+  "icon": "solarsmobs:thief_spawn_egg",
+  "category": "solarsmobs:mobs",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:entity",
+      "entity": "solarsmobs:thief",
+      "scale": 0.85,
+      "text": "Faction: $(l)Evil$()."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "A Thieves Guild Necklace keeps them off you until you attack. They rarely drop the necklace themselves, and dungeon chests can hide one too."
+    }
+  ]
+}

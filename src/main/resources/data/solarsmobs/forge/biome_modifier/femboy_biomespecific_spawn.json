@@ -9,7 +9,7 @@
   ],
   "spawners": {
     "type": "solarsmobs:femboy",
-    "weight": 6,
+    "weight": 4,
     "minCount": 1,
     "maxCount": 3
   }

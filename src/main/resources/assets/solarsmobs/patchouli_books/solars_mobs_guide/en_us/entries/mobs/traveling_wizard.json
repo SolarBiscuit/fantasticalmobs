@@ -1,0 +1,18 @@
+{
+  "name": "Traveling Wizard",
+  "icon": "solarsmobs:traveling_wizard_spawn_egg",
+  "category": "solarsmobs:mobs",
+  "sortnum": 7,
+  "pages": [
+    {
+      "type": "patchouli:entity",
+      "entity": "solarsmobs:traveling_wizard",
+      "scale": 0.85,
+      "text": "Faction: $(l)Magic$()."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "A rare magic trader. Catch them while they linger — they do not stay in one village forever."
+    }
+  ]
+}

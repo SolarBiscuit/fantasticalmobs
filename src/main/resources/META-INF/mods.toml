@@ -30,6 +30,20 @@ displayTest = "IGNORE_ALL_VERSION"
     ordering="NONE"
     side="BOTH"
 
+[[dependencies.${mod_id}]]
+    modId="ratlib"
+    mandatory=true
+    versionRange="[1.0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="ratrep"
+    mandatory=true
+    versionRange="[1.0,)"
+    ordering="AFTER"
+    side="BOTH"
+
 # Optional Curios — necklace slot/item tags activate when present
 [[dependencies.${mod_id}]]
     modId="curios"
@@ -194,6 +208,49 @@ displayTest = "IGNORE_ALL_VERSION"
 # Optional Valhelsia Structures — Botanist extra spawn in player houses
 [[dependencies.${mod_id}]]
     modId="valhelsia_structures"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="aether"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="minecolonies"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="genshinstrument"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+# Optional Patchouli — Solar's Mob Guide (Akashic Tome / Eccentric Tome compatible)
+[[dependencies.${mod_id}]]
+    modId="patchouli"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="evenmoreinstruments"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="mysticalagradditions"
     mandatory=false
     versionRange="[0,)"
     ordering="NONE"

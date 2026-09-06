@@ -1,12 +1,9 @@
 package com.solarbiscuit.advancement;
 
 import com.solarbiscuit.SolarsMobs;
-import com.solarbiscuit.faction.Faction;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-
-import java.util.Locale;
 
 public final class ModAdvancements {
     public static final ResourceLocation ROOT = id("root");
@@ -25,8 +22,8 @@ public final class ModAdvancements {
     public static final ResourceLocation TRUE_ALLY = id("reputation/true_ally");
     public static final ResourceLocation MORTAL_ENEMY = id("reputation/mortal_enemy");
 
-    public static ResourceLocation trueAlly(Faction faction) {
-        return id("reputation/true_ally_" + faction.name().toLowerCase(Locale.ROOT));
+    public static ResourceLocation trueAlly(ResourceLocation faction) {
+        return id("reputation/true_ally_" + faction.getPath());
     }
 
     private ModAdvancements() {}

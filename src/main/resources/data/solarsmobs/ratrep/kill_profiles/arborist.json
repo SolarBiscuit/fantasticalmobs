@@ -1,0 +1,8 @@
+{
+  "entity": "solarsmobs:arborist",
+  "adjustments": [
+    { "faction": "ratrep:virtue", "delta": -2 },
+    { "faction": "ratrep:nature", "delta": -10 },
+    { "faction": "ratrep:evil", "delta": 10 }
+  ]
+}

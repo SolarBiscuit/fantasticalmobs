@@ -1,6 +1,7 @@
 package com.solarbiscuit.entity.milliner;
 
-import com.solarbiscuit.compat.ratcurrency.RatCurrencyCompat;
+import com.solarbiscuit.ratlib.economy.CoinServices;
+import com.solarbiscuit.ratlib.economy.DualCost;
 import com.solarbiscuit.compat.simplehats.SimpleHatsCompat;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
@@ -25,10 +26,10 @@ final class MillinerTrades {
     static MerchantOffers createOffers(RandomSource random) {
         MerchantOffers offers = new MerchantOffers();
         if (SimpleHatsCompat.isLoaded()) {
-            addHatbagOffer(offers, "hatbag_common", RatCurrencyCompat.exact("silver_coin", 50, 16));
-            addHatbagOffer(offers, "hatbag_uncommon", RatCurrencyCompat.exact("gold_coin", 1, 20));
-            addHatbagOffer(offers, "hatbag_rare", RatCurrencyCompat.exact("sapphire_coin", 1, 32));
-            addHatbagOffer(offers, "hatbag_epic", RatCurrencyCompat.exact("ruby_coin", 1, 48));
+            addHatbagOffer(offers, "hatbag_common", CoinServices.get().exact("silver_coin", 50, 16));
+            addHatbagOffer(offers, "hatbag_uncommon", CoinServices.get().exact("gold_coin", 1, 20));
+            addHatbagOffer(offers, "hatbag_rare", CoinServices.get().exact("sapphire_coin", 1, 32));
+            addHatbagOffer(offers, "hatbag_epic", CoinServices.get().exact("ruby_coin", 1, 48));
             List<Item> hats = simpleHats();
             Collections.shuffle(hats, new java.util.Random(random.nextLong()));
             int hatTrades = Math.min(6, hats.size());
@@ -52,17 +53,17 @@ final class MillinerTrades {
         return offers;
     }
 
-    private static RatCurrencyCompat.DualCost hatPrice(ItemStack hat, RandomSource random) {
+    private static DualCost hatPrice(ItemStack hat, RandomSource random) {
         Rarity rarity = hat.getItem().getRarity(hat);
         return switch (rarity) {
-            case EPIC -> RatCurrencyCompat.floorWithVariance("ruby_coin", 1, random, 48);
-            case RARE -> RatCurrencyCompat.floorWithVariance("sapphire_coin", 1, random, 32);
-            case UNCOMMON -> RatCurrencyCompat.floorWithVariance("gold_coin", 1, random, 20);
-            default -> RatCurrencyCompat.floorWithVariance("silver_coin", 75, random, 16);
+            case EPIC -> CoinServices.get().floorWithVariance("ruby_coin", 1, random, 48);
+            case RARE -> CoinServices.get().floorWithVariance("sapphire_coin", 1, random, 32);
+            case UNCOMMON -> CoinServices.get().floorWithVariance("gold_coin", 1, random, 20);
+            default -> CoinServices.get().floorWithVariance("silver_coin", 75, random, 16);
         };
     }
 
-    private static void addHatbagOffer(MerchantOffers offers, String path, RatCurrencyCompat.DualCost cost) {
+    private static void addHatbagOffer(MerchantOffers offers, String path, DualCost cost) {
         Item bag = ForgeRegistries.ITEMS.getValue(
                 new net.minecraft.resources.ResourceLocation(SimpleHatsCompat.MOD_ID, path));
         if (bag == null || bag == Items.AIR) {
@@ -125,16 +126,16 @@ final class MillinerTrades {
                                            int craftCount, String coinPath, int coinBase, int emeraldFallback) {
         ItemStack result = EnchantmentHelper.enchantItem(random, new ItemStack(helmet), 5 + random.nextInt(21), false);
         float premium = enchantPremium(result);
-        RatCurrencyCompat.DualCost cost;
-        if (RatCurrencyCompat.isLoaded() && RatCurrencyCompat.coin(coinPath) != Items.AIR) {
+        DualCost cost;
+        if (CoinServices.isLoaded() && CoinServices.get().coin(coinPath) != Items.AIR) {
             int coins = Math.max(1, Math.round(coinBase * (1.0F + premium)));
-            cost = RatCurrencyCompat.exact(coinPath, coins, emeraldFallback);
+            cost = CoinServices.get().exact(coinPath, coins, emeraldFallback);
         } else {
             int count = Math.max(1, Math.round(craftCount * (1.0F + premium)));
             ItemStack pay = material == Items.NETHERITE_INGOT
                     ? new ItemStack(Items.DIAMOND, Math.max(5, Math.round(5 * (1.0F + premium))))
                     : new ItemStack(material, Math.min(count, 64));
-            cost = new RatCurrencyCompat.DualCost(pay, ItemStack.EMPTY);
+            cost = new DualCost(pay, ItemStack.EMPTY);
         }
         offers.add(cost.toOffer(result, 3, 5));
     }

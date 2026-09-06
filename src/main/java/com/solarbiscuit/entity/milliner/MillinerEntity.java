@@ -1,23 +1,17 @@
 package com.solarbiscuit.entity.milliner;
 
 import com.solarbiscuit.compat.simplehats.SimpleHatsCompat;
-import com.solarbiscuit.entity.EquipmentDrops;
-import com.solarbiscuit.faction.Faction;
-import com.solarbiscuit.faction.Factioned;
-import com.solarbiscuit.reputation.FactionMerchants;
+import com.solarbiscuit.ratlib.entity.HitAndFleeGoal;
+import com.solarbiscuit.ratlib.entity.SkinIndex;
+import com.solarbiscuit.ratlib.entity.TraderMob;
+import com.solarbiscuit.ratlib.entity.crowd.CrowdAwareStrollGoal;
+import com.solarbiscuit.ratrep.faction.Factioned;
+import com.solarbiscuit.ratrep.faction.Factions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
-import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.DifficultyInstance;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
@@ -30,14 +24,12 @@ import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.LookAtTradingPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.TradeWithPlayerGoal;
-import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -46,27 +38,25 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-public class MillinerEntity extends AbstractVillager implements Factioned {
+public class MillinerEntity extends TraderMob implements Factioned {
     public static final int MAX_SKINS = 3;
-    private static final EntityDataAccessor<Integer> DATA_SKIN =
-            SynchedEntityData.defineId(MillinerEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_SKIN = SkinIndex.define(MillinerEntity.class);
 
     public MillinerEntity(EntityType<? extends AbstractVillager> type, Level level) {
         super(type, level);
-        this.setPersistenceRequired();
     }
 
     @Override
-    public Faction getFaction() {
-        return Faction.VIRTUE;
+    public ResourceLocation getFactionId() {
+        return Factions.VIRTUE;
     }
 
     public int getSkinIndex() {
-        return this.entityData.get(DATA_SKIN);
+        return SkinIndex.get(this.entityData, DATA_SKIN);
     }
 
     public void setSkinIndex(int index) {
-        this.entityData.set(DATA_SKIN, Math.floorMod(index, MAX_SKINS));
+        SkinIndex.set(this.entityData, DATA_SKIN, index, MAX_SKINS);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -80,7 +70,7 @@ public class MillinerEntity extends AbstractVillager implements Factioned {
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        this.entityData.define(DATA_SKIN, 0);
+        SkinIndex.register(this.entityData, DATA_SKIN);
     }
 
     @Override
@@ -89,45 +79,19 @@ public class MillinerEntity extends AbstractVillager implements Factioned {
         this.goalSelector.addGoal(1, new HitAndFleeGoal(this));
         this.goalSelector.addGoal(2, new TradeWithPlayerGoal(this));
         this.goalSelector.addGoal(2, new LookAtTradingPlayerGoal(this));
-        this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.6D));
+        this.goalSelector.addGoal(5, new CrowdAwareStrollGoal(this, 0.6D));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
     }
 
-    @Nullable
     @Override
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason,
-                                        @Nullable SpawnGroupData spawnData, @Nullable CompoundTag dataTag) {
-        SpawnGroupData data = super.finalizeSpawn(level, difficulty, reason, spawnData, dataTag);
+    protected void afterFinalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason,
+                                      @Nullable SpawnGroupData spawnData) {
         setSkinIndex(this.random.nextInt(MAX_SKINS));
         ItemStack shovel = new ItemStack(Items.GOLDEN_SHOVEL);
         shovel.enchant(Enchantments.SHARPNESS, 1);
         shovel.enchant(Enchantments.KNOCKBACK, 2);
         this.setItemSlot(EquipmentSlot.MAINHAND, shovel);
-        EquipmentDrops.disableAll(this);
-        this.setAge(0);
-        this.setPersistenceRequired();
-        return data;
-    }
-
-    @Override
-    public InteractionResult mobInteract(Player player, InteractionHand hand) {
-        InteractionResult trade = FactionMerchants.interact(this, player, getFaction());
-        if (trade != InteractionResult.PASS) {
-            return trade;
-        }
-        return super.mobInteract(player, hand);
-    }
-
-    @Override
-    public boolean showProgressBar() {
-        return false;
-    }
-
-    @Override
-    protected void rewardTradeXp(MerchantOffer offer) {
-        this.ambientSoundTime = -this.getAmbientSoundInterval();
-        this.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, this.getSoundVolume(), this.getVoicePitch());
     }
 
     @Override
@@ -138,6 +102,9 @@ public class MillinerEntity extends AbstractVillager implements Factioned {
     @Override
     protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
         super.dropCustomDeathLoot(source, looting, recentlyHit);
+        if (this.random.nextFloat() > com.solarbiscuit.config.SolarsMobsServerConfig.dropMultiplier(this)) {
+            return;
+        }
         if (SimpleHatsCompat.isLoaded()) {
             List<Item> bags = itemsInNamespace(SimpleHatsCompat.MOD_ID, "hatbag");
             List<Item> hats = itemsInNamespace(SimpleHatsCompat.MOD_ID, null);
@@ -173,61 +140,14 @@ public class MillinerEntity extends AbstractVillager implements Factioned {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putInt("SkinIndex", getSkinIndex());
+        SkinIndex.save(tag, getSkinIndex());
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.contains("SkinIndex")) {
-            setSkinIndex(tag.getInt("SkinIndex"));
+        if (tag.contains(SkinIndex.TAG)) {
+            setSkinIndex(SkinIndex.load(tag, MAX_SKINS));
         }
-    }
-
-    @Nullable
-    @Override
-    public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
-        return null;
-    }
-
-    @Override
-    public boolean canBreed() {
-        return false;
-    }
-
-    @Override
-    public boolean isBaby() {
-        return false;
-    }
-
-    @Override
-    public boolean removeWhenFarAway(double distanceToClosestPlayer) {
-        return false;
-    }
-
-    @Override
-    public SoundEvent getNotifyTradeSound() {
-        return SoundEvents.EXPERIENCE_ORB_PICKUP;
-    }
-
-    @Override
-    protected SoundEvent getTradeUpdatedSound(boolean positive) {
-        return positive ? SoundEvents.EXPERIENCE_ORB_PICKUP : SoundEvents.UI_BUTTON_CLICK.value();
-    }
-
-    @Nullable
-    @Override
-    protected SoundEvent getAmbientSound() {
-        return null;
-    }
-
-    @Override
-    protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.GENERIC_HURT;
-    }
-
-    @Override
-    protected SoundEvent getDeathSound() {
-        return SoundEvents.GENERIC_DEATH;
     }
 }

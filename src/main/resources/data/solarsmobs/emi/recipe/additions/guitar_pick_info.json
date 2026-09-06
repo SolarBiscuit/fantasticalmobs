@@ -1,0 +1,7 @@
+{
+  "type": "emi:info",
+  "stacks": [
+    "item:solarsmobs:guitar_pick"
+  ],
+  "text": "item.solarsmobs.guitar_pick.tooltip"
+}

@@ -8,17 +8,12 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.fml.ModList;
-import top.theillusivec4.curios.api.CuriosApi;
-import top.theillusivec4.curios.api.type.capability.ICuriosItemHandler;
 
 import java.util.List;
 
 /**
  * Soft Curios bridge. Safe when Curios is absent at runtime.
  * Slot assignment is datapack-driven; see data/curios and data/solarsmobs/curios.
- * Docs: https://docs.illusivesoulworks.com/category/curios
  */
 public final class CuriosCompat {
     public static final String MOD_ID = "curios";
@@ -28,42 +23,23 @@ public final class CuriosCompat {
     private CuriosCompat() {}
 
     public static boolean isLoaded() {
-        return ModList.get().isLoaded(MOD_ID);
+        return com.solarbiscuit.ratlib.compat.curios.CuriosCompat.isLoaded();
     }
 
     public static boolean isEquipped(LivingEntity entity, Item item) {
-        if (!isLoaded() || entity == null || item == null) {
-            return false;
-        }
-        LazyOptional<ICuriosItemHandler> curios = CuriosApi.getCuriosInventory(entity);
-        return curios.map(inv -> inv.isEquipped(item)).orElse(false);
+        return com.solarbiscuit.ratlib.compat.curios.CuriosCompat.isEquipped(entity, item);
     }
 
     public static boolean canEquip(LivingEntity entity, String slotId, ItemStack stack) {
-        if (!isLoaded() || entity == null || stack.isEmpty()) {
-            return false;
-        }
-        return CuriosApi.getItemStackSlots(stack, entity).containsKey(slotId);
+        return com.solarbiscuit.ratlib.compat.curios.CuriosCompat.canEquip(entity, slotId, stack);
     }
 
     public static ItemStack getStack(LivingEntity entity, String slotId) {
-        if (!isLoaded()) {
-            return ItemStack.EMPTY;
-        }
-        return CuriosApi.getCuriosInventory(entity)
-                .map(handler -> handler.getStacksHandler(slotId)
-                        .map(stacks -> stacks.getStacks().getStackInSlot(0))
-                        .orElse(ItemStack.EMPTY))
-                .orElse(ItemStack.EMPTY);
+        return com.solarbiscuit.ratlib.compat.curios.CuriosCompat.getStack(entity, slotId);
     }
 
     public static void setStack(LivingEntity entity, String slotId, ItemStack stack) {
-        if (!isLoaded()) {
-            return;
-        }
-        CuriosApi.getCuriosInventory(entity).ifPresent(handler ->
-                handler.getStacksHandler(slotId).ifPresent(stacks ->
-                        stacks.getStacks().setStackInSlot(0, stack)));
+        com.solarbiscuit.ratlib.compat.curios.CuriosCompat.setStack(entity, slotId, stack);
     }
 
     public static void addSlots(List<Slot> extra, FemboyEntity femboy, int x, int backY) {
@@ -95,6 +71,7 @@ public final class CuriosCompat {
         }
     }
 
+    @SuppressWarnings("removal")
     public static ResourceLocation emptyIcon(String slotId) {
         return new ResourceLocation(MOD_ID, "slot/empty_" + slotId + "_slot");
     }

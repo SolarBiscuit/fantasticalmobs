@@ -2,9 +2,10 @@ package com.solarbiscuit.event;
 
 import com.solarbiscuit.SolarsMobs;
 import com.solarbiscuit.entity.archer.ArcherEntity;
-import com.solarbiscuit.faction.Faction;
+import com.solarbiscuit.ratrep.faction.Factioned;
+import com.solarbiscuit.ratrep.faction.Factions;
 import com.solarbiscuit.faction.FactionRelations;
-import com.solarbiscuit.faction.Factioned;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Enemy;
@@ -20,6 +21,9 @@ public class FactionCombatEvents {
     @SubscribeEvent
     public static void onLivingTick(LivingEvent.LivingTickEvent event) {
         if (!(event.getEntity() instanceof ArcherEntity archer) || archer.level().isClientSide()) {
+            return;
+        }
+        if (com.solarbiscuit.ratlib.entity.crowd.CrowdPathing.isCrowded(archer)) {
             return;
         }
         if ((archer.tickCount + archer.getId()) % 20 != 0) {
@@ -56,12 +60,12 @@ public class FactionCombatEvents {
         if (!(target instanceof Factioned factioned)) {
             return;
         }
-        Faction faction = factioned.getFaction();
-        if (faction == Faction.NATURE) {
+        ResourceLocation faction = factioned.getFactionId();
+        if (Factions.NATURE.equals(faction)) {
             event.setCanceled(true);
             return;
         }
-        if (faction == Faction.MAGIC && target.getLastHurtByMob() != attacker) {
+        if (Factions.MAGIC.equals(faction) && target.getLastHurtByMob() != attacker) {
             event.setCanceled(true);
         }
     }

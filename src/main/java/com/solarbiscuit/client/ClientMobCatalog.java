@@ -2,6 +2,7 @@ package com.solarbiscuit.client;
 
 import com.solarbiscuit.client.archer.ArcherRenderer;
 import com.solarbiscuit.client.arborist.ArboristRenderer;
+import com.solarbiscuit.client.bard.BardRenderer;
 import com.solarbiscuit.client.botanist.BotanistRenderer;
 import com.solarbiscuit.client.endwarrior.EndWarriorRenderer;
 import com.solarbiscuit.client.femboy.FemboyRenderer;
@@ -36,7 +37,8 @@ public final class ClientMobCatalog {
             new RendererEntry<>(ModEntities.ARBORIST, ArboristRenderer::new),
             new RendererEntry<>(ModEntities.BOTANIST, BotanistRenderer::new),
             new RendererEntry<>(ModEntities.TRAVELING_WIZARD, TravelingWizardRenderer::new),
-            new RendererEntry<>(ModEntities.MILLINER, MillinerRenderer::new)
+            new RendererEntry<>(ModEntities.MILLINER, MillinerRenderer::new),
+            new RendererEntry<>(ModEntities.BARD, BardRenderer::new)
     );
 
     private record RendererEntry<T extends Entity>(

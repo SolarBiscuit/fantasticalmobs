@@ -1,13 +1,14 @@
 package com.solarbiscuit.entity.thief;
 
 import com.solarbiscuit.compat.fantasyarmor.FantasyArmorCompat;
-import com.solarbiscuit.entity.EquipmentDrops;
-import com.solarbiscuit.faction.Faction;
+import com.solarbiscuit.ratlib.entity.SkinIndex;
+import com.solarbiscuit.ratlib.entity.EquipmentDrops;
+import com.solarbiscuit.ratrep.faction.Factioned;
+import com.solarbiscuit.ratrep.faction.Factions;
 import com.solarbiscuit.faction.FactionRelations;
-import com.solarbiscuit.faction.Factioned;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
@@ -24,7 +25,8 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
-import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import com.solarbiscuit.ratlib.entity.crowd.CrowdAwareStrollGoal;
+import com.solarbiscuit.ratlib.entity.crowd.CrowdAwareTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
@@ -44,8 +46,7 @@ public class ThiefEntity extends Monster implements Factioned {
     public static final double STALK_RANGE = 12.0D;
     public static final int SEEN_COOLDOWN_TICKS = 1200;
 
-    private static final EntityDataAccessor<Integer> DATA_SKIN =
-            SynchedEntityData.defineId(ThiefEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_SKIN = SkinIndex.define(ThiefEntity.class);
     private int seenCooldown;
 
     public ThiefEntity(EntityType<? extends Monster> type, Level level) {
@@ -53,16 +54,16 @@ public class ThiefEntity extends Monster implements Factioned {
     }
 
     @Override
-    public Faction getFaction() {
-        return Faction.EVIL;
+    public ResourceLocation getFactionId() {
+        return Factions.EVIL;
     }
 
     public int getSkinIndex() {
-        return this.entityData.get(DATA_SKIN);
+        return SkinIndex.get(this.entityData, DATA_SKIN);
     }
 
     public void setSkinIndex(int index) {
-        this.entityData.set(DATA_SKIN, Math.floorMod(index, MAX_SKINS));
+        SkinIndex.set(this.entityData, DATA_SKIN, index, MAX_SKINS);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -77,7 +78,7 @@ public class ThiefEntity extends Monster implements Factioned {
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        this.entityData.define(DATA_SKIN, 0);
+        SkinIndex.register(this.entityData, DATA_SKIN);
     }
 
     @Override
@@ -85,14 +86,14 @@ public class ThiefEntity extends Monster implements Factioned {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new StalkPlayerGoal(this));
         this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.2D, false));
-        this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7D));
+        this.goalSelector.addGoal(5, new CrowdAwareStrollGoal(this, 0.7D));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
 
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
                 living -> living instanceof Player player && FactionRelations.thiefShouldHuntPlayer(player)));
-        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false,
+        this.targetSelector.addGoal(3, new CrowdAwareTargetGoal<>(this, LivingEntity.class, 10, true, false,
                 FactionRelations::isEvilFoe));
     }
 
@@ -260,7 +261,7 @@ public class ThiefEntity extends Monster implements Factioned {
             }
             this.thief.getLookControl().setLookAt(this.prey, 30.0F, 30.0F);
             if (--this.recalcPath <= 0) {
-                this.recalcPath = 8;
+                this.recalcPath = com.solarbiscuit.ratlib.entity.crowd.CrowdPathing.recastInterval(this.thief);
                 this.thief.getNavigation().moveTo(this.prey, 0.85D);
             }
         }

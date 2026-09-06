@@ -1,12 +1,12 @@
 {
-  "type": "solarsmobs:forest_name_spawns",
+  "type": "ratlib:forest_name_spawns",
   "contains": "forest",
   "overworld_only": true,
   "category": "creature",
   "spawners": [
     {
       "type": "solarsmobs:archer",
-      "weight": 24,
+      "weight": 16,
       "minCount": 1,
       "maxCount": 2
     }

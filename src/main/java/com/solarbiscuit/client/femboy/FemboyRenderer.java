@@ -1,6 +1,6 @@
 package com.solarbiscuit.client.femboy;
 
-import com.solarbiscuit.client.skin.HumanoidSkinTextures;
+import com.solarbiscuit.ratlib.client.skin.HumanoidSkinTextures;
 import com.solarbiscuit.entity.femboy.FemboyEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.HumanoidModel;
@@ -44,6 +44,9 @@ public class FemboyRenderer extends HumanoidMobRenderer<FemboyEntity, FemboyMode
 
     @Override
     public ResourceLocation getTextureLocation(FemboyEntity entity) {
+        if (entity.spawnedInAether()) {
+            return SKINS.pickAether(entity.getAetherSkinIndex());
+        }
         return SKINS.pickFromUuid(entity.getUUID());
     }
 }

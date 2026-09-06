@@ -1,24 +1,25 @@
 package com.solarbiscuit.entity.archer;
 
-import com.solarbiscuit.entity.EquipmentDrops;
-import com.solarbiscuit.faction.Faction;
+import com.solarbiscuit.ratlib.entity.DelegatingNeutralMob;
+import com.solarbiscuit.ratlib.entity.PersistentAngerStore;
+import com.solarbiscuit.ratlib.entity.SkinIndex;
+import com.solarbiscuit.ratlib.entity.EquipmentDrops;
+import com.solarbiscuit.ratrep.faction.Factioned;
+import com.solarbiscuit.ratrep.faction.Factions;
 import com.solarbiscuit.faction.FactionRelations;
-import com.solarbiscuit.faction.Factioned;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.TimeUtil;
-import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -28,7 +29,8 @@ import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.RangedBowAttackGoal;
 import net.minecraft.world.entity.ai.goal.RangedCrossbowAttackGoal;
-import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import com.solarbiscuit.ratlib.entity.crowd.CrowdAwareStrollGoal;
+import com.solarbiscuit.ratlib.entity.crowd.CrowdAwareTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.CrossbowAttackMob;
@@ -50,20 +52,16 @@ import org.jetbrains.annotations.Nullable;
 import java.util.EnumSet;
 import java.util.UUID;
 
-public class ArcherEntity extends Monster implements NeutralMob, Factioned, RangedAttackMob, CrossbowAttackMob {
+public class ArcherEntity extends Monster implements DelegatingNeutralMob, Factioned, RangedAttackMob, CrossbowAttackMob {
     public static final int MAX_SKINS = 4;
     public static final float SHOT_RANGE = 12.0F;
     public static final float SPRINT_RANGE = 6.0F;
 
-    private static final UniformInt PERSISTENT_ANGER_TIME = TimeUtil.rangeOfSeconds(20, 39);
-    private static final EntityDataAccessor<Integer> DATA_SKIN =
-            SynchedEntityData.defineId(ArcherEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_SKIN = SkinIndex.define(ArcherEntity.class);
     private static final EntityDataAccessor<Boolean> DATA_CHARGING_CROSSBOW =
             SynchedEntityData.defineId(ArcherEntity.class, EntityDataSerializers.BOOLEAN);
 
-    private int remainingPersistentAngerTime;
-    @Nullable
-    private UUID persistentAngerTarget;
+    private final PersistentAngerStore anger = new PersistentAngerStore();
     private boolean pendingShotAfterKite;
 
     public ArcherEntity(EntityType<? extends Monster> type, Level level) {
@@ -71,16 +69,21 @@ public class ArcherEntity extends Monster implements NeutralMob, Factioned, Rang
     }
 
     @Override
-    public Faction getFaction() {
-        return Faction.NEUTRAL;
+    public PersistentAngerStore ratlibAnger() {
+        return this.anger;
+    }
+
+    @Override
+    public ResourceLocation getFactionId() {
+        return Factions.NEUTRAL;
     }
 
     public int getSkinIndex() {
-        return this.entityData.get(DATA_SKIN);
+        return SkinIndex.get(this.entityData, DATA_SKIN);
     }
 
     public void setSkinIndex(int index) {
-        this.entityData.set(DATA_SKIN, Math.floorMod(index, MAX_SKINS));
+        SkinIndex.set(this.entityData, DATA_SKIN, index, MAX_SKINS);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -95,7 +98,7 @@ public class ArcherEntity extends Monster implements NeutralMob, Factioned, Rang
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        this.entityData.define(DATA_SKIN, 0);
+        SkinIndex.register(this.entityData, DATA_SKIN);
         this.entityData.define(DATA_CHARGING_CROSSBOW, false);
     }
 
@@ -106,7 +109,7 @@ public class ArcherEntity extends Monster implements NeutralMob, Factioned, Rang
         this.goalSelector.addGoal(2, new GuaranteedKiteShotGoal(this));
         this.goalSelector.addGoal(3, new RangedBowAttackGoal<>(this, 1.0D, 10, SHOT_RANGE));
         this.goalSelector.addGoal(3, new RangedCrossbowAttackGoal<>(this, 1.0D, SHOT_RANGE));
-        this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8D));
+        this.goalSelector.addGoal(5, new CrowdAwareStrollGoal(this, 0.8D));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
 
@@ -114,7 +117,7 @@ public class ArcherEntity extends Monster implements NeutralMob, Factioned, Rang
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
                 living -> living instanceof Player player
                         && (this.isAngryAt(player) || FactionRelations.shouldHuntPlayer(this, player))));
-        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false,
+        this.targetSelector.addGoal(3, new CrowdAwareTargetGoal<>(this, LivingEntity.class, 10, true, false,
                 FactionRelations::isMonsterFoe));
     }
 
@@ -230,42 +233,16 @@ public class ArcherEntity extends Monster implements NeutralMob, Factioned, Rang
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         this.addPersistentAngerSaveData(tag);
-        tag.putInt("SkinIndex", getSkinIndex());
+        SkinIndex.save(tag, getSkinIndex());
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         this.readPersistentAngerSaveData(this.level(), tag);
-        if (tag.contains("SkinIndex")) {
-            setSkinIndex(tag.getInt("SkinIndex"));
+        if (tag.contains(SkinIndex.TAG)) {
+            setSkinIndex(SkinIndex.load(tag, MAX_SKINS));
         }
-    }
-
-    @Override
-    public void startPersistentAngerTimer() {
-        this.setRemainingPersistentAngerTime(PERSISTENT_ANGER_TIME.sample(this.random));
-    }
-
-    @Override
-    public void setRemainingPersistentAngerTime(int time) {
-        this.remainingPersistentAngerTime = time;
-    }
-
-    @Override
-    public int getRemainingPersistentAngerTime() {
-        return this.remainingPersistentAngerTime;
-    }
-
-    @Override
-    public void setPersistentAngerTarget(@Nullable UUID target) {
-        this.persistentAngerTarget = target;
-    }
-
-    @Nullable
-    @Override
-    public UUID getPersistentAngerTarget() {
-        return this.persistentAngerTarget;
     }
 
     private static class SprintAwayGoal extends Goal {
@@ -383,7 +360,9 @@ public class ArcherEntity extends Monster implements NeutralMob, Factioned, Rang
             this.archer.getLookControl().setLookAt(target, 30.0F, 30.0F);
             double dist = this.archer.distanceTo(target);
             if (dist > SHOT_RANGE) {
-                this.archer.getNavigation().moveTo(target, 1.0D);
+                if (this.archer.tickCount % com.solarbiscuit.ratlib.entity.crowd.CrowdPathing.recastInterval(this.archer) == 0) {
+                    this.archer.getNavigation().moveTo(target, 1.0D);
+                }
                 return;
             }
             this.archer.getNavigation().stop();

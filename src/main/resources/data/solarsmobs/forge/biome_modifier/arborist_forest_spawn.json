@@ -1,12 +1,12 @@
 {
-  "type": "solarsmobs:forest_name_spawns",
+  "type": "ratlib:forest_name_spawns",
   "contains": ["forest", "wood"],
   "overworld_only": true,
   "category": "creature",
   "spawners": [
     {
       "type": "solarsmobs:arborist",
-      "weight": 4,
+      "weight": 3,
       "minCount": 1,
       "maxCount": 1
     }
