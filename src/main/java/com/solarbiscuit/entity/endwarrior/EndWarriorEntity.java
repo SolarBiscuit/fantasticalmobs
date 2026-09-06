@@ -140,7 +140,7 @@ public class EndWarriorEntity extends PathfinderMob implements DelegatingNeutral
         if (!(this.level() instanceof ServerLevel serverLevel) || serverLevel.getDragonFight() == null) {
             return false;
         }
-        return !serverLevel.getEntities(EntityType.ENDER_DRAGON, this.getBoundingBox().inflate(128.0D),
+        return !serverLevel.getEntitiesOfClass(EnderDragon.class, this.getBoundingBox().inflate(128.0D),
                 EnderDragon::isAlive).isEmpty();
     }
 
