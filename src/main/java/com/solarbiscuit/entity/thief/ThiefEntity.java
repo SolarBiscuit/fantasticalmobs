@@ -3,8 +3,8 @@ package com.solarbiscuit.entity.thief;
 import com.solarbiscuit.compat.fantasyarmor.FantasyArmorCompat;
 import com.solarbiscuit.ratlib.entity.SkinIndex;
 import com.solarbiscuit.ratlib.entity.EquipmentDrops;
-import com.solarbiscuit.ratrep.faction.Factioned;
-import com.solarbiscuit.ratrep.faction.Factions;
+import com.solarbiscuit.ratlib.faction.Factioned;
+import com.solarbiscuit.faction.FactionIds;
 import com.solarbiscuit.faction.FactionRelations;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -12,6 +12,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -43,11 +44,13 @@ import java.util.EnumSet;
 
 public class ThiefEntity extends Monster implements Factioned {
     public static final int MAX_SKINS = 9;
-    public static final double STALK_RANGE = 12.0D;
+    public static final double STALK_RANGE = 8.0D;
     public static final int SEEN_COOLDOWN_TICKS = 1200;
 
     private static final EntityDataAccessor<Integer> DATA_SKIN = SkinIndex.define(ThiefEntity.class);
     private int seenCooldown;
+    @Nullable
+    private java.util.UUID firstStrikeTarget;
 
     public ThiefEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -55,7 +58,7 @@ public class ThiefEntity extends Monster implements Factioned {
 
     @Override
     public ResourceLocation getFactionId() {
-        return Factions.EVIL;
+        return FactionIds.EVIL;
     }
 
     public int getSkinIndex() {
@@ -71,7 +74,7 @@ public class ThiefEntity extends Monster implements Factioned {
                 .add(Attributes.MAX_HEALTH, 20.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.23D)
                 .add(Attributes.ATTACK_DAMAGE, 3.0D)
-                .add(Attributes.FOLLOW_RANGE, 35.0D)
+                .add(Attributes.FOLLOW_RANGE, 16.0D)
                 .add(Attributes.ARMOR, 0.0D);
     }
 
@@ -143,33 +146,40 @@ public class ThiefEntity extends Monster implements Factioned {
         RandomSource random = this.getRandom();
         setSkinIndex(random.nextInt(MAX_SKINS));
         if (!FantasyArmorCompat.tryEquipThiefSet(this, random)) {
-            equipRandomChainmail(random);
+            equipRandomArmor(random);
         }
         equipRandomWeapon(random);
         EquipmentDrops.disableAll(this);
         return data;
     }
 
-    private void equipRandomChainmail(RandomSource random) {
-        maybeEquip(EquipmentSlot.HEAD, Items.CHAINMAIL_HELMET, random);
-        maybeEquip(EquipmentSlot.CHEST, Items.CHAINMAIL_CHESTPLATE, random);
-        maybeEquip(EquipmentSlot.LEGS, Items.CHAINMAIL_LEGGINGS, random);
-        maybeEquip(EquipmentSlot.FEET, Items.CHAINMAIL_BOOTS, random);
+    private void equipRandomArmor(RandomSource random) {
+        maybeEquipArmor(EquipmentSlot.HEAD, Items.IRON_HELMET, Items.CHAINMAIL_HELMET, random);
+        maybeEquipArmor(EquipmentSlot.CHEST, Items.IRON_CHESTPLATE, Items.CHAINMAIL_CHESTPLATE, random);
+        maybeEquipArmor(EquipmentSlot.LEGS, Items.IRON_LEGGINGS, Items.CHAINMAIL_LEGGINGS, random);
+        maybeEquipArmor(EquipmentSlot.FEET, Items.IRON_BOOTS, Items.CHAINMAIL_BOOTS, random);
+    }
+
+    private void maybeEquipArmor(EquipmentSlot slot, Item iron, Item chain, RandomSource random) {
+        if (random.nextFloat() < 0.08F) {
+            this.setItemSlot(slot, new ItemStack(iron));
+        } else if (random.nextBoolean()) {
+            this.setItemSlot(slot, new ItemStack(chain));
+        }
     }
 
     private void equipRandomWeapon(RandomSource random) {
-        Item weapon = switch (random.nextInt(3)) {
-            case 0 -> Items.WOODEN_SWORD;
-            case 1 -> Items.STONE_SWORD;
-            default -> Items.STONE_AXE;
-        };
-        this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(weapon));
-    }
-
-    private void maybeEquip(EquipmentSlot slot, Item item, RandomSource random) {
-        if (random.nextBoolean()) {
-            this.setItemSlot(slot, new ItemStack(item));
+        Item weapon;
+        if (random.nextFloat() < 0.08F) {
+            weapon = Items.IRON_SWORD;
+        } else {
+            weapon = switch (random.nextInt(3)) {
+                case 0 -> Items.WOODEN_SWORD;
+                case 1 -> Items.STONE_SWORD;
+                default -> Items.STONE_AXE;
+            };
         }
+        this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(weapon));
     }
 
     @Override
@@ -177,6 +187,9 @@ public class ThiefEntity extends Monster implements Factioned {
         super.addAdditionalSaveData(tag);
         tag.putInt("SkinIndex", getSkinIndex());
         tag.putInt("SeenCooldown", this.seenCooldown);
+        if (this.firstStrikeTarget != null) {
+            tag.putUUID("FirstStrikeTarget", this.firstStrikeTarget);
+        }
     }
 
     @Override
@@ -186,6 +199,9 @@ public class ThiefEntity extends Monster implements Factioned {
             setSkinIndex(tag.getInt("SkinIndex"));
         }
         this.seenCooldown = tag.getInt("SeenCooldown");
+        if (tag.hasUUID("FirstStrikeTarget")) {
+            this.firstStrikeTarget = tag.getUUID("FirstStrikeTarget");
+        }
     }
 
     @Override
@@ -194,11 +210,29 @@ public class ThiefEntity extends Monster implements Factioned {
             if (FactionRelations.cannotAttackPlayer(this, player)) {
                 return false;
             }
-            if (!FactionRelations.thiefShouldHuntPlayer(player) && this.getLastHurtByMob() != player) {
+            // Cheap revenge check first; the faction lookup consults reputation/Curios.
+            if (this.getLastHurtByMob() != player && !FactionRelations.thiefShouldHuntPlayer(player)) {
                 return false;
             }
         }
         return super.canAttack(target);
+    }
+
+    @Override
+    public boolean doHurtTarget(Entity target) {
+        if (target instanceof LivingEntity living) {
+            java.util.UUID id = living.getUUID();
+            if (!id.equals(this.firstStrikeTarget)) {
+                this.firstStrikeTarget = id;
+                float damage = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.5F;
+                boolean hit = target.hurt(this.damageSources().mobAttack(this), damage);
+                if (hit) {
+                    this.doEnchantDamageEffects(this, target);
+                }
+                return hit;
+            }
+        }
+        return super.doHurtTarget(target);
     }
 
     private static class StalkPlayerGoal extends Goal {
@@ -220,7 +254,7 @@ public class ThiefEntity extends Monster implements Factioned {
             if (closest == null || !closest.isAlive() || closest.isSpectator() || closest.isCreative()) {
                 return false;
             }
-            if (!FactionRelations.thiefShouldHuntPlayer(closest) && this.thief.getLastHurtByMob() != closest) {
+            if (this.thief.getLastHurtByMob() != closest && !FactionRelations.thiefShouldHuntPlayer(closest)) {
                 return false;
             }
             if (ThiefEntity.isPlayerFacing(closest, this.thief)) {

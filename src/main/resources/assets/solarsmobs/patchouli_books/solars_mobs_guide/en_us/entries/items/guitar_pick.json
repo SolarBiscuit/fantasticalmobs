@@ -8,12 +8,12 @@
       "type": "patchouli:spotlight",
       "item": "solarsmobs:guitar_pick",
       "link_recipe": true,
-      "text": "Keeps bard catalog prices at half while it sits in your inventory (or charm slot). Equip it as a Curios charm when you request a song to gain Virtue reputation. Bards sometimes drop one."
+      "text": "May raise favor with Bards. Halves song prices, unlocks each bard's extra five tracks, and grants Virtue reputation when equipped as a charm while requesting a song. Dyeable, stacks to 16. Bards sometimes drop one."
     },
     {
       "type": "patchouli:crafting",
       "recipe": "solarsmobs:guitar_pick",
-      "text": "Orange dye and a gold nugget. Cheap enough to keep one on you."
+      "text": "Orange dye and a gold nugget make the default orange pick. Craft with any vanilla dye to recolor it."
     }
   ]
 }

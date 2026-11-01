@@ -1,12 +1,13 @@
 {
   "name": "Femboy",
-  "icon": "solarsmobs:femboy_spawn_egg",
+  "icon": "someoddguys:femboy_spawn_egg",
   "category": "solarsmobs:mobs",
+  "flag": "mod:someoddguys",
   "sortnum": 0,
   "pages": [
     {
       "type": "patchouli:entity",
-      "entity": "solarsmobs:femboy",
+      "entity": "someoddguys:femboy",
       "scale": 0.85,
       "text": "Faction: $(l)Virtue$() while wild, $(l)Neutral$() once tamed."
     },

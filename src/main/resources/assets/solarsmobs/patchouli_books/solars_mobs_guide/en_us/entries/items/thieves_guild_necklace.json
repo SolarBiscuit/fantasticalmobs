@@ -8,7 +8,7 @@
       "type": "patchouli:spotlight",
       "item": "solarsmobs:thieves_guild_necklace",
       "link_recipe": true,
-      "text": "Thieves ignore you until you attack them. Rare thief drop (about 0.2%) and sometimes found in dungeon chests."
+      "text": "Thieves will not be hostile towards the wearer. Rare thief drop (about 0.2%) and sometimes found in dungeon chests."
     }
   ]
 }

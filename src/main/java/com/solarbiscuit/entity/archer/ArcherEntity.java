@@ -4,8 +4,8 @@ import com.solarbiscuit.ratlib.entity.DelegatingNeutralMob;
 import com.solarbiscuit.ratlib.entity.PersistentAngerStore;
 import com.solarbiscuit.ratlib.entity.SkinIndex;
 import com.solarbiscuit.ratlib.entity.EquipmentDrops;
-import com.solarbiscuit.ratrep.faction.Factioned;
-import com.solarbiscuit.ratrep.faction.Factions;
+import com.solarbiscuit.ratlib.faction.Factioned;
+import com.solarbiscuit.faction.FactionIds;
 import com.solarbiscuit.faction.FactionRelations;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -14,6 +14,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.EntityType;
@@ -55,14 +56,16 @@ import java.util.UUID;
 public class ArcherEntity extends Monster implements DelegatingNeutralMob, Factioned, RangedAttackMob, CrossbowAttackMob {
     public static final int MAX_SKINS = 4;
     public static final float SHOT_RANGE = 12.0F;
-    public static final float SPRINT_RANGE = 6.0F;
+    public static final float REPOSITION_RANGE = 1.0F;
+    public static final int REPOSITION_COOLDOWN_TICKS = 200;
 
     private static final EntityDataAccessor<Integer> DATA_SKIN = SkinIndex.define(ArcherEntity.class);
     private static final EntityDataAccessor<Boolean> DATA_CHARGING_CROSSBOW =
             SynchedEntityData.defineId(ArcherEntity.class, EntityDataSerializers.BOOLEAN);
 
     private final PersistentAngerStore anger = new PersistentAngerStore();
-    private boolean pendingShotAfterKite;
+    private int repositionCooldown;
+    private boolean backpedaling;
 
     public ArcherEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -75,7 +78,7 @@ public class ArcherEntity extends Monster implements DelegatingNeutralMob, Facti
 
     @Override
     public ResourceLocation getFactionId() {
-        return Factions.NEUTRAL;
+        return FactionIds.NEUTRAL;
     }
 
     public int getSkinIndex() {
@@ -89,7 +92,7 @@ public class ArcherEntity extends Monster implements DelegatingNeutralMob, Facti
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 20.0D)
-                .add(Attributes.MOVEMENT_SPEED, 0.25D)
+                .add(Attributes.MOVEMENT_SPEED, 0.22D)
                 .add(Attributes.ATTACK_DAMAGE, 2.0D)
                 .add(Attributes.FOLLOW_RANGE, 24.0D)
                 .add(Attributes.ARMOR, 0.0D);
@@ -105,8 +108,7 @@ public class ArcherEntity extends Monster implements DelegatingNeutralMob, Facti
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(1, new SprintAwayGoal(this));
-        this.goalSelector.addGoal(2, new GuaranteedKiteShotGoal(this));
+        this.goalSelector.addGoal(1, new RepositionGoal(this));
         this.goalSelector.addGoal(3, new RangedBowAttackGoal<>(this, 1.0D, 10, SHOT_RANGE));
         this.goalSelector.addGoal(3, new RangedCrossbowAttackGoal<>(this, 1.0D, SHOT_RANGE));
         this.goalSelector.addGoal(5, new CrowdAwareStrollGoal(this, 0.8D));
@@ -124,8 +126,13 @@ public class ArcherEntity extends Monster implements DelegatingNeutralMob, Facti
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!this.level().isClientSide && this.level() instanceof ServerLevel serverLevel) {
-            this.updatePersistentAnger(serverLevel, true);
+        if (!this.level().isClientSide) {
+            if (this.repositionCooldown > 0) {
+                this.repositionCooldown--;
+            }
+            if (this.level() instanceof ServerLevel serverLevel) {
+                this.updatePersistentAnger(serverLevel, true);
+            }
         }
     }
 
@@ -157,6 +164,15 @@ public class ArcherEntity extends Monster implements DelegatingNeutralMob, Facti
 
     @Override
     public ItemStack getProjectile(ItemStack weapon) {
+        if (this.random.nextFloat() < 0.05F) {
+            ItemStack tipped = new ItemStack(Items.TIPPED_ARROW);
+            net.minecraft.world.item.alchemy.Potion potion = switch (this.random.nextInt(3)) {
+                case 0 -> net.minecraft.world.item.alchemy.Potions.POISON;
+                case 1 -> net.minecraft.world.item.alchemy.Potions.SLOWNESS;
+                default -> net.minecraft.world.item.alchemy.Potions.WEAKNESS;
+            };
+            return net.minecraft.world.item.alchemy.PotionUtils.setPotion(tipped, potion);
+        }
         return new ItemStack(Items.ARROW);
     }
 
@@ -168,7 +184,6 @@ public class ArcherEntity extends Monster implements DelegatingNeutralMob, Facti
                 CrossbowItem.setCharged(crossbow, true);
             }
             this.performCrossbowAttack(this, 1.6F);
-            this.pendingShotAfterKite = false;
             return;
         }
         ItemStack bow = this.getItemInHand(ProjectileUtil.getWeaponHoldingHand(this, item -> item instanceof BowItem));
@@ -182,7 +197,6 @@ public class ArcherEntity extends Monster implements DelegatingNeutralMob, Facti
         arrow.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
         this.playSound(SoundEvents.SKELETON_SHOOT, 1.0F, 1.0F / (this.getRandom().nextFloat() * 0.4F + 0.8F));
         this.level().addFreshEntity(arrow);
-        this.pendingShotAfterKite = false;
     }
 
     @Override
@@ -245,110 +259,71 @@ public class ArcherEntity extends Monster implements DelegatingNeutralMob, Facti
         }
     }
 
-    private static class SprintAwayGoal extends Goal {
+    private static class RepositionGoal extends Goal {
+        private static final double SPEED = 1.15D;
         private final ArcherEntity archer;
-        private int recalc;
+        private double destX;
+        private double destY;
+        private double destZ;
+        private int ticks;
+        private int bowTicks;
 
-        SprintAwayGoal(ArcherEntity archer) {
-            this.archer = archer;
-            this.setFlags(EnumSet.of(Flag.MOVE));
-        }
-
-        @Override
-        public boolean canUse() {
-            if (this.archer.isChargingShot()) {
-                return false;
-            }
-            LivingEntity target = this.archer.getTarget();
-            return target != null && target.isAlive() && this.archer.distanceTo(target) <= SPRINT_RANGE;
-        }
-
-        @Override
-        public boolean canContinueToUse() {
-            if (this.archer.isChargingShot()) {
-                return false;
-            }
-            LivingEntity target = this.archer.getTarget();
-            return target != null && target.isAlive() && this.archer.distanceTo(target) <= SPRINT_RANGE;
-        }
-
-        @Override
-        public void start() {
-            this.archer.setSprinting(true);
-            this.recalc = 0;
-        }
-
-        @Override
-        public void stop() {
-            this.archer.setSprinting(false);
-            this.archer.getNavigation().stop();
-            LivingEntity target = this.archer.getTarget();
-            if (target != null && target.isAlive() && this.archer.distanceTo(target) > SPRINT_RANGE) {
-                this.archer.pendingShotAfterKite = true;
-            }
-        }
-
-        @Override
-        public void tick() {
-            LivingEntity target = this.archer.getTarget();
-            if (target == null) {
-                return;
-            }
-            this.archer.getLookControl().setLookAt(target, 30.0F, 30.0F);
-            if (--this.recalc <= 0) {
-                this.recalc = 5;
-                double dx = this.archer.getX() - target.getX();
-                double dz = this.archer.getZ() - target.getZ();
-                double dist = Math.sqrt(dx * dx + dz * dz);
-                if (dist < 0.001D) {
-                    dx = this.archer.getRandom().nextGaussian();
-                    dz = this.archer.getRandom().nextGaussian();
-                    dist = Math.sqrt(dx * dx + dz * dz);
-                }
-                double scale = 8.0D / dist;
-                this.archer.getNavigation().moveTo(
-                        this.archer.getX() + dx * scale,
-                        this.archer.getY(),
-                        this.archer.getZ() + dz * scale,
-                        1.45D);
-            }
-        }
-    }
-
-    private static class GuaranteedKiteShotGoal extends Goal {
-        private final ArcherEntity archer;
-        private int chargeTicks;
-
-        GuaranteedKiteShotGoal(ArcherEntity archer) {
+        RepositionGoal(ArcherEntity archer) {
             this.archer = archer;
             this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
         public boolean canUse() {
+            if (this.archer.repositionCooldown > 0) {
+                return false;
+            }
             LivingEntity target = this.archer.getTarget();
-            return this.archer.pendingShotAfterKite
-                    && target != null
-                    && target.isAlive()
-                    && this.archer.distanceTo(target) > SPRINT_RANGE;
+            return target != null && target.isAlive() && this.archer.distanceTo(target) <= REPOSITION_RANGE;
         }
 
         @Override
         public boolean canContinueToUse() {
             LivingEntity target = this.archer.getTarget();
-            if (!this.archer.pendingShotAfterKite || target == null || !target.isAlive()) {
+            if (target == null || !target.isAlive()) {
                 return false;
             }
-            if (this.chargeTicks > 0 || this.archer.isChargingShot()) {
-                return true;
+            if (this.ticks > 80) {
+                return false;
             }
-            return this.archer.distanceTo(target) > SPRINT_RANGE;
+            double remaining = this.archer.distanceToSqr(this.destX, this.destY, this.destZ);
+            return remaining > 1.0D;
         }
 
         @Override
         public void start() {
-            this.chargeTicks = 0;
+            LivingEntity target = this.archer.getTarget();
+            this.ticks = 0;
+            this.bowTicks = 0;
+            int extra = this.archer.getRandom().nextInt(6);
+            double distance = 4.0D + extra;
+            this.archer.backpedaling = extra <= 2 && this.archer.getRandom().nextBoolean();
+            double dx = this.archer.getX() - (target != null ? target.getX() : this.archer.getX());
+            double dz = this.archer.getZ() - (target != null ? target.getZ() : this.archer.getZ());
+            double dist = Math.sqrt(dx * dx + dz * dz);
+            if (dist < 0.001D) {
+                dx = this.archer.getRandom().nextGaussian();
+                dz = this.archer.getRandom().nextGaussian();
+                dist = Math.sqrt(dx * dx + dz * dz);
+            }
+            this.destX = this.archer.getX() + dx / dist * distance;
+            this.destY = this.archer.getY();
+            this.destZ = this.archer.getZ() + dz / dist * distance;
+            this.archer.setSprinting(!this.archer.backpedaling);
+        }
+
+        @Override
+        public void stop() {
+            this.archer.setSprinting(false);
+            this.archer.backpedaling = false;
             this.archer.getNavigation().stop();
+            this.archer.stopUsingItem();
+            this.archer.repositionCooldown = REPOSITION_COOLDOWN_TICKS;
         }
 
         @Override
@@ -357,22 +332,51 @@ public class ArcherEntity extends Monster implements DelegatingNeutralMob, Facti
             if (target == null) {
                 return;
             }
+            this.ticks++;
             this.archer.getLookControl().setLookAt(target, 30.0F, 30.0F);
-            double dist = this.archer.distanceTo(target);
-            if (dist > SHOT_RANGE) {
-                if (this.archer.tickCount % com.solarbiscuit.ratlib.entity.crowd.CrowdPathing.recastInterval(this.archer) == 0) {
-                    this.archer.getNavigation().moveTo(target, 1.0D);
+            if (this.archer.backpedaling) {
+                this.archer.getNavigation().stop();
+                this.archer.getMoveControl().strafe(-0.7F, 0.0F);
+            } else if (this.ticks % 5 == 0) {
+                this.archer.getNavigation().moveTo(this.destX, this.destY, this.destZ, SPEED);
+            }
+            tryShoot(target);
+        }
+
+        private void tryShoot(LivingEntity target) {
+            if (this.archer.isHolding(stack -> stack.getItem() instanceof CrossbowItem)) {
+                InteractionHand hand = ProjectileUtil.getWeaponHoldingHand(this.archer, item -> item instanceof CrossbowItem);
+                ItemStack crossbow = this.archer.getItemInHand(hand);
+                if (CrossbowItem.isCharged(crossbow)) {
+                    this.archer.performRangedAttack(target, 1.0F);
+                    this.archer.stopUsingItem();
+                    return;
+                }
+                if (!this.archer.isUsingItem()) {
+                    this.archer.startUsingItem(hand);
+                    this.archer.setChargingCrossbow(true);
+                }
+                if (this.archer.getTicksUsingItem() >= CrossbowItem.getChargeDuration(crossbow)) {
+                    this.archer.releaseUsingItem();
+                    CrossbowItem.setCharged(crossbow, true);
+                    this.archer.setChargingCrossbow(false);
+                    this.archer.performRangedAttack(target, 1.0F);
+                    this.archer.stopUsingItem();
                 }
                 return;
             }
-            this.archer.getNavigation().stop();
-            if (!this.archer.isUsingItem() && this.archer.isHolding(stack -> stack.getItem() instanceof BowItem)) {
-                this.archer.startUsingItem(ProjectileUtil.getWeaponHoldingHand(this.archer, item -> item instanceof BowItem));
-            }
-            this.chargeTicks++;
-            if (this.chargeTicks >= 8) {
-                this.archer.performRangedAttack(target, 1.0F);
-                this.archer.stopUsingItem();
+            if (this.archer.backpedaling && this.archer.isHolding(stack -> stack.getItem() instanceof BowItem)) {
+                InteractionHand hand = ProjectileUtil.getWeaponHoldingHand(this.archer, item -> item instanceof BowItem);
+                if (!this.archer.isUsingItem()) {
+                    this.archer.startUsingItem(hand);
+                    this.bowTicks = 0;
+                }
+                this.bowTicks++;
+                if (this.bowTicks >= 20) {
+                    this.archer.performRangedAttack(target, BowItem.getPowerForTime(this.archer.getTicksUsingItem()));
+                    this.archer.stopUsingItem();
+                    this.bowTicks = 0;
+                }
             }
         }
     }

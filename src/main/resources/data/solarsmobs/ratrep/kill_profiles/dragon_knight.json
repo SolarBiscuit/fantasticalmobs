@@ -1,0 +1,7 @@
+{
+  "entity": "solarsmobs:dragon_knight",
+  "adjustments": [
+    { "faction": "ratrep:virtue", "delta": -25 },
+    { "faction": "ratrep:nature", "delta": -50 }
+  ]
+}

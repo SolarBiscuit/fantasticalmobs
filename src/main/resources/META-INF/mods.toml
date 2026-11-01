@@ -9,7 +9,7 @@ version="${mod_version}"
 displayName="${mod_name}"
 authors="${mod_authors}"
 description='''
-Find unique mobs of all kinds in the overworld
+Encounter unique humanoid mobs of all kinds across the world.
 '''
 logoFile="icon.png"
 displayTest = "IGNORE_ALL_VERSION"
@@ -33,14 +33,14 @@ displayTest = "IGNORE_ALL_VERSION"
 [[dependencies.${mod_id}]]
     modId="ratlib"
     mandatory=true
-    versionRange="[1.0,)"
+    versionRange="[1.2.0,)"
     ordering="AFTER"
     side="BOTH"
 
 [[dependencies.${mod_id}]]
     modId="ratrep"
-    mandatory=true
-    versionRange="[1.0,)"
+    mandatory=false
+    versionRange="[1.0.10,)"
     ordering="AFTER"
     side="BOTH"
 
@@ -60,7 +60,7 @@ displayTest = "IGNORE_ALL_VERSION"
     ordering="NONE"
     side="BOTH"
 
-# Optional Simply Swords — Templars can spawn with iron longswords and rapiers
+# Optional Simply Swords — Aetherial Templars can spawn with iron longswords and rapiers
 [[dependencies.${mod_id}]]
     modId="simplyswords"
     mandatory=false
@@ -100,30 +100,22 @@ displayTest = "IGNORE_ALL_VERSION"
     ordering="NONE"
     side="BOTH"
 
-# Optional Sophisticated Core / Storage — tamed Femboy internal chest uses SS GUI when present
+# Optional Better Combat / Better Mob Combat — attack animations; blacklist when compatibility.betterCombat is false
 [[dependencies.${mod_id}]]
-    modId="sophisticatedcore"
+    modId="bettercombat"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="bettermobcombat"
     mandatory=false
     versionRange="[0,)"
     ordering="AFTER"
     side="BOTH"
 
-[[dependencies.${mod_id}]]
-    modId="sophisticatedstorage"
-    mandatory=false
-    versionRange="[0,)"
-    ordering="AFTER"
-    side="BOTH"
-
-# Optional Sophisticated Backpacks — tamed Femboy Curios back slot
-[[dependencies.${mod_id}]]
-    modId="sophisticatedbackpacks"
-    mandatory=false
-    versionRange="[0,)"
-    ordering="AFTER"
-    side="BOTH"
-
-# Optional Jade — Femboy chest and Templar hire timer on the overlay
+# Optional Jade — Aetherial Templar hire timer on the overlay
 [[dependencies.${mod_id}]]
     modId="jade"
     mandatory=false
@@ -131,7 +123,7 @@ displayTest = "IGNORE_ALL_VERSION"
     ordering="AFTER"
     side="BOTH"
 
-# Optional Fantasy Armor — Thief and Traveling Wizard spawn gear
+# Optional Fantasy Armor — Dragon Knight Dragonslayer set, Traveling Wizard Wandering Wizard set, Thief, Wasteland Feaster and Forgotten Knight spawn gear
 [[dependencies.${mod_id}]]
     modId="fantasy_armor"
     mandatory=false
@@ -139,7 +131,23 @@ displayTest = "IGNORE_ALL_VERSION"
     ordering="NONE"
     side="BOTH"
 
-# Optional Simply More — Traveling Wizard quarterstaffs
+# Optional Fantasy Weapons — Dragon Knight Dragonslayer Halberd, Wasteland Feaster Golden Horns Battleaxe, Forgotten Knight Chess Board Knight polearm
+[[dependencies.${mod_id}]]
+    modId="fantasy_weapons"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+# Optional Touhou Little Maid — Forgotten Knights can drop its chess board
+[[dependencies.${mod_id}]]
+    modId="touhou_little_maid"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+# Optional Simply More — Traveling Wizard quarterstaffs, Wasteland Scavenger iron daggers
 [[dependencies.${mod_id}]]
     modId="simplymore"
     mandatory=false
@@ -147,7 +155,31 @@ displayTest = "IGNORE_ALL_VERSION"
     ordering="NONE"
     side="BOTH"
 
-# Optional magic/crop mods — Traveling Wizard and Botanist trades
+# Optional Knaves' Needs (with The Undergarden) — Wasteland Scavenger Cloggrum longswords, sais and cutlasses
+[[dependencies.${mod_id}]]
+    modId="knavesneeds"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+# Optional Pickle Tweaks — Wasteland Scavenger flint swords
+[[dependencies.${mod_id}]]
+    modId="pickletweaks"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+# Optional Biomes O' Plenty — Wasteland Scavengers spawn in its Wasteland and Wasteland Steppe biomes
+[[dependencies.${mod_id}]]
+    modId="biomesoplenty"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+# Optional magic/crop mods — Traveling Wizard and Gardener trades
 [[dependencies.${mod_id}]]
     modId="botania"
     mandatory=false
@@ -201,11 +233,11 @@ displayTest = "IGNORE_ALL_VERSION"
 [[dependencies.${mod_id}]]
     modId="ratcurrency"
     mandatory=false
-    versionRange="[0,)"
+    versionRange="[1.0.7,)"
     ordering="NONE"
     side="BOTH"
 
-# Optional Valhelsia Structures — Botanist extra spawn in player houses
+# Optional Valhelsia Structures — Gardener extra spawn in player houses
 [[dependencies.${mod_id}]]
     modId="valhelsia_structures"
     mandatory=false
@@ -234,7 +266,7 @@ displayTest = "IGNORE_ALL_VERSION"
     ordering="NONE"
     side="BOTH"
 
-# Optional Patchouli — Solar's Mob Guide (Akashic Tome / Eccentric Tome compatible)
+# Optional Patchouli — FantasticalMobs Guide (Akashic Tome / Eccentric Tome compatible)
 [[dependencies.${mod_id}]]
     modId="patchouli"
     mandatory=false
@@ -251,6 +283,21 @@ displayTest = "IGNORE_ALL_VERSION"
 
 [[dependencies.${mod_id}]]
     modId="mysticalagradditions"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+# Optional Dragon Mounts: Legacy — egg drops and Dragon Claw healing
+[[dependencies.${mod_id}]]
+    modId="dragonmounts"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="swordblockingmechanics"
     mandatory=false
     versionRange="[0,)"
     ordering="NONE"

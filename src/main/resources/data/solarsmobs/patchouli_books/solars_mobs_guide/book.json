@@ -1,6 +1,6 @@
 {
-  "name": "Solar's Mob Guide",
-  "landing_text": "Meet the people of Solar's world — traders, hunters, and a few surprises.$(br2)$(l:mobs/femboy)Mobs$() — every face you might meet.$(br)$(l:items/solars_mobs_guide)Items$() — charms, milk, picks, and this book.",
+  "name": "Fantastical Mobs Guide",
+  "landing_text": "Meet the Fantastical Mobs: traders, hunters, wanderers, and a few surprises.$(br2)$(l:mobs/thief)Mobs$() — every face you might meet.$(br)$(l:items/solars_mobs_guide)Items$() — charms, milk, picks, and this book.",
   "subtitle": "A field guide",
   "dont_generate_book": true,
   "custom_book_item": "solarsmobs:solars_mobs_guide",

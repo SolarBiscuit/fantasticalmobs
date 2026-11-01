@@ -1,15 +1,18 @@
 {
   "replace": false,
   "values": [
-    "solarsmobs:femboy",
     "solarsmobs:thief",
     "solarsmobs:templar",
     "solarsmobs:end_warrior",
     "solarsmobs:archer",
     "solarsmobs:arborist",
-    "solarsmobs:botanist",
+    "solarsmobs:gardener",
     "solarsmobs:traveling_wizard",
     "solarsmobs:milliner",
-    "solarsmobs:bard"
+    "solarsmobs:bard",
+    "solarsmobs:dragon_knight",
+    "solarsmobs:wasteland_scavenger",
+    "solarsmobs:feaster",
+    "solarsmobs:forgotten_knight"
   ]
 }

@@ -33,6 +33,10 @@
         {
           "condition": "minecraft:random_chance",
           "chance": 0.05
+        },
+        {
+          "condition": "solarsmobs:item_enabled",
+          "item": "solarsmobs:holy_cross"
         }
       ],
       "entries": [

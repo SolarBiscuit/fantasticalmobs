@@ -9,6 +9,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class BardCatalogScreen extends Screen {
@@ -17,18 +18,25 @@ public class BardCatalogScreen extends Screen {
     private static final int ROW_GAP = 4;
     private static final int VISIBLE_ROWS = 8;
 
+    private record Row(String id, String name) {}
+
     private final int bardId;
     private final int cooldownTicks;
     private final int feeStacks;
     private final boolean hasPick;
+    private final List<Row> songs = new ArrayList<>();
     private int scroll;
 
-    public BardCatalogScreen(int bardId, int cooldownTicks, int feeStacks, boolean hasPick) {
+    public BardCatalogScreen(int bardId, int cooldownTicks, int feeStacks, boolean hasPick, List<String> songIds,
+                             List<String> songNames) {
         super(Component.translatable("solarsmobs.bard.catalog.title"));
         this.bardId = bardId;
         this.cooldownTicks = cooldownTicks;
         this.feeStacks = feeStacks;
         this.hasPick = hasPick;
+        for (int i = 0; i < songIds.size() && i < songNames.size(); i++) {
+            this.songs.add(new Row(songIds.get(i), songNames.get(i)));
+        }
     }
 
     @Override
@@ -37,27 +45,35 @@ public class BardCatalogScreen extends Screen {
         rebuildRows();
     }
 
+    private boolean locked(int index) {
+        return index >= BardSongs.UNLOCKED_DEFAULT && !this.hasPick;
+    }
+
     private void rebuildRows() {
         this.clearWidgets();
-        List<BardSongs.Song> songs = BardSongs.catalog();
-        int maxScroll = Math.max(0, songs.size() - VISIBLE_ROWS);
+        int maxScroll = Math.max(0, this.songs.size() - VISIBLE_ROWS);
         this.scroll = Math.min(this.scroll, maxScroll);
-        int listHeight = Math.min(songs.size(), VISIBLE_ROWS) * (ROW_HEIGHT + ROW_GAP) - ROW_GAP;
+        int listHeight = Math.min(this.songs.size(), VISIBLE_ROWS) * (ROW_HEIGHT + ROW_GAP) - ROW_GAP;
         int panelHeight = 52 + Math.max(listHeight, ROW_HEIGHT);
         int panelX = (this.width - PANEL_WIDTH) / 2;
         int panelY = (this.height - panelHeight) / 2;
         String cost = BardFees.formatCost(this.feeStacks, this.hasPick);
         boolean resting = this.cooldownTicks > 0;
-        int end = Math.min(songs.size(), this.scroll + VISIBLE_ROWS);
+        int end = Math.min(this.songs.size(), this.scroll + VISIBLE_ROWS);
         int y = panelY + 44;
         for (int i = this.scroll; i < end; i++) {
-            BardSongs.Song song = songs.get(i);
+            Row song = this.songs.get(i);
+            boolean locked = locked(i);
+            String right = locked
+                    ? Component.translatable("solarsmobs.bard.catalog.locked_label").getString()
+                    : cost;
+            String id = song.id();
             SongRowButton button = new SongRowButton(panelX + 10, y, PANEL_WIDTH - 20, ROW_HEIGHT,
-                    song.displayName(), cost, ignored -> {
-                        ModNetwork.sendToServer(new RequestBardSongPacket(this.bardId, song.id()));
+                    song.name(), right, locked, ignored -> {
+                        ModNetwork.sendToServer(new RequestBardSongPacket(this.bardId, id));
                         this.onClose();
                     });
-            button.active = !resting;
+            button.active = !resting && !locked;
             this.addRenderableWidget(button);
             y += ROW_HEIGHT + ROW_GAP;
         }
@@ -66,8 +82,7 @@ public class BardCatalogScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         this.renderBackground(graphics);
-        List<BardSongs.Song> songs = BardSongs.catalog();
-        int listHeight = Math.min(Math.max(songs.size(), 1), VISIBLE_ROWS) * (ROW_HEIGHT + ROW_GAP) - ROW_GAP;
+        int listHeight = Math.min(Math.max(this.songs.size(), 1), VISIBLE_ROWS) * (ROW_HEIGHT + ROW_GAP) - ROW_GAP;
         int panelHeight = 52 + Math.max(listHeight, ROW_HEIGHT);
         int panelX = (this.width - PANEL_WIDTH) / 2;
         int panelY = (this.height - panelHeight) / 2;
@@ -76,7 +91,7 @@ public class BardCatalogScreen extends Screen {
         graphics.drawCenteredString(this.font, this.title, this.width / 2, panelY + 8, 0xFFFFFF);
         graphics.drawCenteredString(this.font, statusLine(), this.width / 2, panelY + 22, statusColor());
         super.render(graphics, mouseX, mouseY, partialTick);
-        if (songs.isEmpty()) {
+        if (this.songs.isEmpty()) {
             graphics.drawCenteredString(this.font, Component.translatable("solarsmobs.bard.catalog.empty"),
                     this.width / 2, panelY + 52, 0xAAAAAA);
         }
@@ -92,7 +107,7 @@ public class BardCatalogScreen extends Screen {
         if (this.hasPick) {
             return Component.translatable("solarsmobs.bard.catalog.discount");
         }
-        return Component.empty();
+        return Component.translatable("solarsmobs.bard.catalog.pick_hint");
     }
 
     private int statusColor() {
@@ -107,7 +122,7 @@ public class BardCatalogScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        int maxScroll = Math.max(0, BardSongs.catalog().size() - VISIBLE_ROWS);
+        int maxScroll = Math.max(0, this.songs.size() - VISIBLE_ROWS);
         int next = this.scroll - (int) Math.signum(delta);
         next = Math.max(0, Math.min(maxScroll, next));
         if (next != this.scroll) {
@@ -126,11 +141,13 @@ public class BardCatalogScreen extends Screen {
     private static class SongRowButton extends Button {
         private final String left;
         private final String right;
+        private final boolean locked;
 
-        SongRowButton(int x, int y, int width, int height, String left, String right, OnPress onPress) {
+        SongRowButton(int x, int y, int width, int height, String left, String right, boolean locked, OnPress onPress) {
             super(x, y, width, height, Component.empty(), onPress, DEFAULT_NARRATION);
             this.left = left;
             this.right = right;
+            this.locked = locked;
         }
 
         @Override
@@ -138,7 +155,7 @@ public class BardCatalogScreen extends Screen {
             int bg;
             int leftColor;
             int rightColor;
-            if (!this.active) {
+            if (!this.active || this.locked) {
                 bg = 0xE0141414;
                 leftColor = 0x666666;
                 rightColor = 0x555555;

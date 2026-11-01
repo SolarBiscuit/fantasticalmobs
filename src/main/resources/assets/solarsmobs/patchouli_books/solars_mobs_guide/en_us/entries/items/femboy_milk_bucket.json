@@ -1,12 +1,13 @@
 {
   "name": "Femboy Milk Bucket",
-  "icon": "solarsmobs:femboy_milk_bucket",
+  "icon": "someoddguys:femboy_milk_bucket",
   "category": "solarsmobs:items",
+  "flag": "mod:someoddguys",
   "sortnum": 3,
   "pages": [
     {
       "type": "patchouli:spotlight",
-      "item": "solarsmobs:femboy_milk_bucket",
+      "item": "someoddguys:femboy_milk_bucket",
       "text": "Milk a tamed Femboy with an empty bucket. Drinks like milk, then grants a short burst of Absorption."
     }
   ]

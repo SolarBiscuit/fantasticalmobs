@@ -1,6 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "solarsmobs:item/equippables/guitar_pick"
+    "layer0": "solarsmobs:item/equippables/guitar_pick",
+    "layer1": "solarsmobs:item/equippables/guitar_pick_overlay"
   }
 }

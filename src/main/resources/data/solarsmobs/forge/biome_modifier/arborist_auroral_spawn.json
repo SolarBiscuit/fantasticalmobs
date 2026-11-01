@@ -1,0 +1,10 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": "#solarsmobs:arborist_auroral",
+  "spawners": {
+    "type": "solarsmobs:arborist",
+    "weight": 2,
+    "minCount": 1,
+    "maxCount": 1
+  }
+}

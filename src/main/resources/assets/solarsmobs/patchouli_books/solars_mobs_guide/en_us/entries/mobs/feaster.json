@@ -1,0 +1,18 @@
+{
+  "name": "Wasteland Feaster",
+  "icon": "solarsmobs:feaster_spawn_egg",
+  "category": "solarsmobs:mobs",
+  "sortnum": 13,
+  "pages": [
+    {
+      "type": "patchouli:entity",
+      "entity": "solarsmobs:feaster",
+      "scale": 0.85,
+      "text": "Faction: $(l)Evil$()."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Hulking brutes found rarely in the Biomes O' Plenty wastelands and around abandoned MineColonies settlements. They leave you be unless you strike first, and they hunt zombies and skeletons. With Fantasy Armor they wear the Flesh of the Feaster set; expect a Golden Horns Battleaxe with Fantasy Weapons installed, or a netherite axe behind a banner shield."
+    }
+  ]
+}

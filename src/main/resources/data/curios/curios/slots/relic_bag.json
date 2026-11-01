@@ -1,0 +1,9 @@
+{
+  "order": 55,
+  "size": 1,
+  "operation": "SET",
+  "use_native_gui": true,
+  "add_cosmetic": false,
+  "icon": "solarsmobs:slot/empty_relic_bag",
+  "validators": ["curios:tag"]
+}

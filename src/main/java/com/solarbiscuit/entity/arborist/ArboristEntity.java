@@ -2,8 +2,8 @@ package com.solarbiscuit.entity.arborist;
 
 import com.solarbiscuit.ratlib.entity.TraderMob;
 import com.solarbiscuit.ratlib.entity.crowd.CrowdAwareStrollGoal;
-import com.solarbiscuit.ratrep.faction.Factioned;
-import com.solarbiscuit.ratrep.faction.Factions;
+import com.solarbiscuit.ratlib.faction.Factioned;
+import com.solarbiscuit.faction.FactionIds;
 import com.solarbiscuit.util.SaplingItems;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.DifficultyInstance;
@@ -38,7 +38,7 @@ public class ArboristEntity extends TraderMob implements Factioned {
 
     @Override
     public ResourceLocation getFactionId() {
-        return Factions.VIRTUE;
+        return FactionIds.VIRTUE;
     }
 
     public static AttributeSupplier.Builder createAttributes() {

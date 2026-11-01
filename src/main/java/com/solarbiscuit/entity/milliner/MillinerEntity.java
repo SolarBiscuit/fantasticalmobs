@@ -5,8 +5,8 @@ import com.solarbiscuit.ratlib.entity.HitAndFleeGoal;
 import com.solarbiscuit.ratlib.entity.SkinIndex;
 import com.solarbiscuit.ratlib.entity.TraderMob;
 import com.solarbiscuit.ratlib.entity.crowd.CrowdAwareStrollGoal;
-import com.solarbiscuit.ratrep.faction.Factioned;
-import com.solarbiscuit.ratrep.faction.Factions;
+import com.solarbiscuit.ratlib.faction.Factioned;
+import com.solarbiscuit.faction.FactionIds;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.resources.ResourceLocation;
@@ -29,13 +29,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
-import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public class MillinerEntity extends TraderMob implements Factioned {
@@ -48,7 +45,7 @@ public class MillinerEntity extends TraderMob implements Factioned {
 
     @Override
     public ResourceLocation getFactionId() {
-        return Factions.VIRTUE;
+        return FactionIds.VIRTUE;
     }
 
     public int getSkinIndex() {
@@ -88,10 +85,13 @@ public class MillinerEntity extends TraderMob implements Factioned {
     protected void afterFinalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason,
                                       @Nullable SpawnGroupData spawnData) {
         setSkinIndex(this.random.nextInt(MAX_SKINS));
-        ItemStack shovel = new ItemStack(Items.GOLDEN_SHOVEL);
-        shovel.enchant(Enchantments.SHARPNESS, 1);
-        shovel.enchant(Enchantments.KNOCKBACK, 2);
-        this.setItemSlot(EquipmentSlot.MAINHAND, shovel);
+        wearRandomHat();
+    }
+
+    /** Shows off a hat from its own stock. It never drops (hat loot is rolled separately). */
+    private void wearRandomHat() {
+        this.setItemSlot(EquipmentSlot.HEAD, MillinerTrades.randomWornHat(this.random));
+        this.setDropChance(EquipmentSlot.HEAD, 0.0F);
     }
 
     @Override
@@ -106,12 +106,8 @@ public class MillinerEntity extends TraderMob implements Factioned {
             return;
         }
         if (SimpleHatsCompat.isLoaded()) {
-            List<Item> bags = itemsInNamespace(SimpleHatsCompat.MOD_ID, "hatbag");
-            List<Item> hats = itemsInNamespace(SimpleHatsCompat.MOD_ID, null);
-            hats.removeIf(item -> {
-                ResourceLocation id = ForgeRegistries.ITEMS.getKey(item);
-                return id != null && id.getPath().startsWith("hatbag");
-            });
+            List<Item> bags = MillinerTrades.simpleHatBags();
+            List<Item> hats = MillinerTrades.simpleHats();
             for (int i = 0; i < 2 && !bags.isEmpty(); i++) {
                 this.spawnAtLocation(new ItemStack(bags.get(this.random.nextInt(bags.size()))));
             }
@@ -121,20 +117,6 @@ public class MillinerEntity extends TraderMob implements Factioned {
         } else {
             this.spawnAtLocation(new ItemStack(Items.TURTLE_HELMET));
         }
-    }
-
-    private static List<Item> itemsInNamespace(String namespace, @Nullable String pathContains) {
-        List<Item> items = new ArrayList<>();
-        for (Item item : ForgeRegistries.ITEMS) {
-            ResourceLocation id = ForgeRegistries.ITEMS.getKey(item);
-            if (id == null || !namespace.equals(id.getNamespace()) || item == Items.AIR) {
-                continue;
-            }
-            if (pathContains == null || id.getPath().contains(pathContains)) {
-                items.add(item);
-            }
-        }
-        return items;
     }
 
     @Override
@@ -148,6 +130,14 @@ public class MillinerEntity extends TraderMob implements Factioned {
         super.readAdditionalSaveData(tag);
         if (tag.contains(SkinIndex.TAG)) {
             setSkinIndex(SkinIndex.load(tag, MAX_SKINS));
+        }
+        // Milliners used to spawn with a golden shovel; they are empty-handed now.
+        if (this.getMainHandItem().is(Items.GOLDEN_SHOVEL)) {
+            this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        }
+        // Milliners from before 2.8.0 spawned bare-headed.
+        if (!this.level().isClientSide && this.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
+            wearRandomHat();
         }
     }
 }

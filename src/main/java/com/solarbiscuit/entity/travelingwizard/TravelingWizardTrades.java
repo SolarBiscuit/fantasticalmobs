@@ -1,12 +1,13 @@
 package com.solarbiscuit.entity.travelingwizard;
 
-import com.solarbiscuit.ratlib.economy.CoinServices;
+import com.solarbiscuit.compat.EconomyCompat;
+import com.solarbiscuit.ratlib.economy.CoinPrices;
+import com.solarbiscuit.ratlib.economy.DualCost;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraftforge.registries.ForgeRegistries;
 
@@ -26,35 +27,35 @@ final class TravelingWizardTrades {
         MerchantOffers offers = new MerchantOffers();
         for (int i = 0; i < Math.min(10, goods.size()); i++) {
             ItemStack good = goods.get(i).copy();
-            ItemStack cost = coinCostFor(good, random);
-            if (cost.isEmpty() && i < costs.size()) {
-                cost = costs.get(i).copy();
-            } else if (cost.isEmpty()) {
-                cost = new ItemStack(Items.EMERALD, 3);
-            }
-            offers.add(new MerchantOffer(cost, good, 8, 4, 0.05F));
+            ItemStack fallback = i < costs.size() ? costs.get(i) : new ItemStack(Items.EMERALD, 3);
+            offers.add(coinCostFor(good, fallback, random).toOffer(good, 8, 4));
         }
         return offers;
     }
 
-    private static ItemStack coinCostFor(ItemStack good, RandomSource random) {
-        if (!CoinServices.isLoaded()) {
-            return ItemStack.EMPTY;
+    private static DualCost coinCostFor(ItemStack good, ItemStack fallback, RandomSource random) {
+        if (!EconomyCompat.coinsEnabled()) {
+            return new DualCost(fallback.copy(), ItemStack.EMPTY);
         }
         ResourceLocation id = ForgeRegistries.ITEMS.getKey(good.getItem());
         String path = id == null ? "" : id.getPath();
+        String coin;
+        int count;
         if (path.contains("alfsteel") || path.contains("alfheim_rune")) {
-            return CoinServices.get().stack("sapphire_coin", 2 + random.nextInt(3));
+            coin = "sapphire_coin";
+            count = 5 + random.nextInt(6);
+        } else if (path.contains("rune") || path.contains("tome") || path.contains("token")) {
+            boolean platinum = random.nextBoolean();
+            coin = platinum ? "platinum_coin" : "sapphire_coin";
+            count = platinum ? 10 + random.nextInt(11) : 4;
+        } else if (path.contains("ingot") || path.contains("infused") || path.contains("dreamwood") || path.contains("pearl")) {
+            coin = "platinum_coin";
+            count = 4 + random.nextInt(6);
+        } else {
+            coin = "gold_coin";
+            count = 36 + random.nextInt(37);
         }
-        if (path.contains("rune") || path.contains("tome") || path.contains("token")) {
-            return random.nextBoolean()
-                    ? CoinServices.get().stack("platinum_coin", 4 + random.nextInt(5))
-                    : CoinServices.get().stack("sapphire_coin", 1);
-        }
-        if (path.contains("ingot") || path.contains("infused") || path.contains("dreamwood") || path.contains("pearl")) {
-            return CoinServices.get().stack("platinum_coin", 1 + random.nextInt(3));
-        }
-        return CoinServices.get().stack("gold_coin", 16 + random.nextInt(17));
+        return CoinPrices.coinsOr(true, coin, count, fallback.getItem(), fallback.getCount());
     }
 
     private static List<ItemStack> catalog() {

@@ -1,0 +1,5 @@
+{
+  "type": "forge:remove_spawns",
+  "biomes": "#solarsmobs:wasteland",
+  "entity_types": "#solarsmobs:wasteland_excluded"
+}

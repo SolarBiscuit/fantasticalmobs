@@ -9,6 +9,7 @@ public class MillinerRenderer extends PlayerModelRenderer<MillinerEntity> {
     private static final HumanoidSkinTextures SKINS = new HumanoidSkinTextures("milliner");
 
     public MillinerRenderer(EntityRendererProvider.Context context) {
-        super(context, false, entity -> SKINS.pick(entity.getSkinIndex()));
+        // Armor layer on: without Simple Hats the worn "hat" can be a vanilla helmet.
+        super(context, true, entity -> SKINS.pick(entity.getSkinIndex()));
     }
 }

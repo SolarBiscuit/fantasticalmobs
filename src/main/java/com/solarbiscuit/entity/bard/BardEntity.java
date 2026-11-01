@@ -1,6 +1,8 @@
 package com.solarbiscuit.entity.bard;
 
+import com.solarbiscuit.compat.EconomyCompat;
 import com.solarbiscuit.compat.genshinstrument.GenshinInstrumentCompat;
+import com.solarbiscuit.config.SolarsMobsEntityConfig;
 import com.solarbiscuit.item.GuitarPickItem;
 import com.solarbiscuit.ratlib.economy.CoinServices;
 import com.solarbiscuit.ratlib.entity.DelegatingNeutralMob;
@@ -9,15 +11,18 @@ import com.solarbiscuit.ratlib.entity.SkinIndex;
 import com.solarbiscuit.ratlib.entity.crowd.CrowdAwareStrollGoal;
 import com.solarbiscuit.ratlib.entity.crowd.CrowdPathing;
 import com.solarbiscuit.ratlib.entity.EquipmentDrops;
-import com.solarbiscuit.ratrep.faction.Factioned;
-import com.solarbiscuit.ratrep.faction.Factions;
-import com.solarbiscuit.ratrep.reputation.ReputationService;
+import com.solarbiscuit.compat.ratrep.RatRepCompat;
+import com.solarbiscuit.faction.FactionIds;
+import com.solarbiscuit.faction.FactionRelations;
 import com.solarbiscuit.network.ModNetwork;
 import com.solarbiscuit.network.OpenBardCatalogPacket;
-import com.solarbiscuit.faction.FactionRelations;
-import com.solarbiscuit.world.DimensionIds;
+import com.solarbiscuit.ratlib.faction.Factioned;
+import com.solarbiscuit.ratlib.util.Dimensions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -58,6 +63,7 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 
@@ -80,10 +86,12 @@ public class BardEntity extends PathfinderMob implements DelegatingNeutralMob, F
     private int audienceSampleTick = -100;
     private boolean cachedAudience;
     private boolean cachedOtherBard;
+    private final List<String> repertoire = new ArrayList<>();
+    private int songLoopsLeft = 1;
 
     public BardEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
-        this.musicCooldown = 200 + this.random.nextInt(400);
+        this.musicCooldown = 4000 + this.random.nextInt(4000);
     }
 
     @Override
@@ -93,7 +101,7 @@ public class BardEntity extends PathfinderMob implements DelegatingNeutralMob, F
 
     @Override
     public ResourceLocation getFactionId() {
-        return Factions.NEUTRAL;
+        return FactionIds.NEUTRAL;
     }
 
     public int getSkinIndex() {
@@ -146,9 +154,10 @@ public class BardEntity extends PathfinderMob implements DelegatingNeutralMob, F
                                         @Nullable SpawnGroupData spawnData, @Nullable CompoundTag dataTag) {
         SpawnGroupData data = super.finalizeSpawn(level, difficulty, reason, spawnData, dataTag);
         this.entityData.set(DATA_SKIN, this.random.nextInt(MAX_SKINS));
-        boolean aether = DimensionIds.isAether(level);
+        boolean aether = Dimensions.isAether(level);
         this.entityData.set(DATA_AETHER, aether);
         equipInstrument();
+        rollRepertoire();
         EquipmentDrops.disableAll(this);
         return data;
     }
@@ -171,11 +180,15 @@ public class BardEntity extends PathfinderMob implements DelegatingNeutralMob, F
     }
 
     public void startSong() {
-        List<BardSongs.Song> songs = spawnedInAether() ? BardSongs.aether() : BardSongs.overworld();
-        if (songs.isEmpty()) {
+        ensureRepertoire();
+        if (this.repertoire.isEmpty()) {
             return;
         }
-        beginSong(songs.get(this.random.nextInt(songs.size())));
+        BardSongs.Song song = BardSongs.byId(this.repertoire.get(this.random.nextInt(this.repertoire.size())));
+        if (song == null) {
+            return;
+        }
+        beginSong(song, 1);
     }
 
     public boolean startSong(String id) {
@@ -183,14 +196,15 @@ public class BardEntity extends PathfinderMob implements DelegatingNeutralMob, F
         if (song == null || song.notes().isEmpty()) {
             return false;
         }
-        beginSong(song);
+        beginSong(song, 1);
         return true;
     }
 
-    private void beginSong(BardSongs.Song song) {
+    private void beginSong(BardSongs.Song song, int loops) {
         this.currentSong = song;
         this.songTick = 0;
         this.noteIndex = 0;
+        this.songLoopsLeft = Math.max(1, loops);
         this.entityData.set(DATA_PLAYING, true);
         this.getNavigation().stop();
     }
@@ -198,7 +212,7 @@ public class BardEntity extends PathfinderMob implements DelegatingNeutralMob, F
     public void stopSong() {
         this.currentSong = null;
         this.entityData.set(DATA_PLAYING, false);
-        this.musicCooldown = 200 + this.random.nextInt(400);
+        this.musicCooldown = 4000 + this.random.nextInt(4000);
     }
 
     public void tickSong() {
@@ -210,7 +224,8 @@ public class BardEntity extends PathfinderMob implements DelegatingNeutralMob, F
             if (this.songTick == 1 || (this.songTick == 40 && this.random.nextBoolean())) {
                 playGoatHorn();
             }
-            if (this.songTick > 80) {
+            int goatEnd = 80 * Math.max(1, this.songLoopsLeft);
+            if (this.songTick > goatEnd) {
                 stopSong();
             }
             return;
@@ -223,8 +238,16 @@ public class BardEntity extends PathfinderMob implements DelegatingNeutralMob, F
             playNote(note.midi());
             this.noteIndex++;
         }
-        if (this.songTick >= this.currentSong.lengthTicks()) {
-            stopSong();
+        if (this.noteIndex >= this.currentSong.notes().size() && this.songTick >= this.currentSong.cycleTicks()) {
+            this.songLoopsLeft--;
+            if (this.songLoopsLeft > 0) {
+                this.songTick = 0;
+                this.noteIndex = 0;
+                return;
+            }
+            if (this.songTick >= this.currentSong.lengthTicks()) {
+                stopSong();
+            }
         }
     }
 
@@ -287,8 +310,19 @@ public class BardEntity extends PathfinderMob implements DelegatingNeutralMob, F
         if (player.distanceTo(this) > 8.0D) {
             return false;
         }
+        ensureRepertoire();
+        int index = this.repertoire.indexOf(songId);
+        if (index < 0) {
+            return false;
+        }
+        boolean unlocked = index < BardSongs.UNLOCKED_DEFAULT || GuitarPickItem.hasForDiscount(player)
+                || player.getAbilities().instabuild;
+        if (!unlocked) {
+            player.displayClientMessage(Component.translatable("solarsmobs.bard.catalog.locked"), true);
+            return false;
+        }
         BardSongs.Song song = BardSongs.byId(songId);
-        if (song == null || !song.catalog()) {
+        if (song == null) {
             return false;
         }
         if (!player.getAbilities().instabuild) {
@@ -304,10 +338,10 @@ public class BardEntity extends PathfinderMob implements DelegatingNeutralMob, F
         if (!player.getAbilities().instabuild) {
             BardFees.recordSuccessfulRequest(player);
             if (GuitarPickItem.isCuriosEquipped(player)) {
-                ReputationService.adjust(player, Factions.VIRTUE, 1);
+                RatRepCompat.adjust(player, FactionIds.VIRTUE, 1);
             }
         }
-        beginSong(song);
+        beginSong(song, 3);
         return true;
     }
 
@@ -317,11 +351,19 @@ public class BardEntity extends PathfinderMob implements DelegatingNeutralMob, F
             return InteractionResult.PASS;
         }
         if (player instanceof ServerPlayer serverPlayer) {
+            ensureRepertoire();
             ModNetwork.sendTo(serverPlayer, new OpenBardCatalogPacket(
                     this.getId(),
                     BardFees.cooldownRemaining(serverPlayer),
                     BardFees.feeStacks(serverPlayer),
-                    GuitarPickItem.hasForDiscount(serverPlayer)));
+                    GuitarPickItem.hasForDiscount(serverPlayer),
+                    List.copyOf(this.repertoire),
+                    this.repertoire.stream()
+                            .map(id -> {
+                                BardSongs.Song song = BardSongs.byId(id);
+                                return song != null ? song.displayName() : id;
+                            })
+                            .toList()));
         }
         return InteractionResult.sidedSuccess(this.level().isClientSide);
     }
@@ -349,6 +391,11 @@ public class BardEntity extends PathfinderMob implements DelegatingNeutralMob, F
             tag.putString("InstrumentId", this.instrument.instrumentId().toString());
             tag.putString("SoundKey", this.instrument.soundKey().toString());
         }
+        ListTag songs = new ListTag();
+        for (String id : this.repertoire) {
+            songs.add(StringTag.valueOf(id));
+        }
+        tag.put("Songs", songs);
     }
 
     @Override
@@ -367,6 +414,14 @@ public class BardEntity extends PathfinderMob implements DelegatingNeutralMob, F
         } else {
             equipInstrument();
         }
+        this.repertoire.clear();
+        if (tag.contains("Songs", Tag.TAG_LIST)) {
+            ListTag songs = tag.getList("Songs", Tag.TAG_STRING);
+            for (int i = 0; i < songs.size() && this.repertoire.size() < BardSongs.REPERTOIRE_SIZE; i++) {
+                this.repertoire.add(songs.getString(i));
+            }
+        }
+        ensureRepertoire();
     }
 
     @Override
@@ -380,6 +435,19 @@ public class BardEntity extends PathfinderMob implements DelegatingNeutralMob, F
             return false;
         }
         return super.canAttack(target);
+    }
+
+    private void rollRepertoire() {
+        String instrumentPath = this.instrument != null ? this.instrument.instrumentId().getPath() : "";
+        this.repertoire.clear();
+        this.repertoire.addAll(BardSongs.rollRepertoire(this.random, instrumentPath));
+    }
+
+    private void ensureRepertoire() {
+        this.repertoire.removeIf(id -> BardSongs.byId(id) == null);
+        if (this.repertoire.size() < BardSongs.REPERTOIRE_SIZE) {
+            rollRepertoire();
+        }
     }
 
     @Nullable
@@ -401,10 +469,10 @@ public class BardEntity extends PathfinderMob implements DelegatingNeutralMob, F
     @Override
     protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
         super.dropCustomDeathLoot(source, looting, recentlyHit);
-        if (!CoinServices.isLoaded()) {
+        if (!EconomyCompat.coinsEnabled()) {
             return;
         }
-        float chance = 0.25F * com.solarbiscuit.config.SolarsMobsServerConfig.dropMultiplier(this);
+        float chance = 0.25F * SolarsMobsEntityConfig.dropMultiplier(this);
         if (this.random.nextFloat() >= chance) {
             return;
         }
@@ -446,7 +514,7 @@ public class BardEntity extends PathfinderMob implements DelegatingNeutralMob, F
             if (GenshinInstrumentCompat.anyLoaded()) {
                 this.bard.startSong();
             } else {
-                this.bard.beginSong(new BardSongs.Song("goat_horn", "", "Goat Horn", false, List.of()));
+                this.bard.beginSong(new BardSongs.Song("goat_horn", "", "Goat Horn", List.of(), List.of()), 1);
             }
         }
 

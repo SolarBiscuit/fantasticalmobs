@@ -12,7 +12,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Forest and overworld ranged fighters. They keep their distance and shoot true."
+      "text": "Forest and overworld ranged fighters. They only reposition when a target is in their face, then back off on a cooldown. About one shot in twenty is tipped with poison, slowness, or weakness."
     }
   ]
 }

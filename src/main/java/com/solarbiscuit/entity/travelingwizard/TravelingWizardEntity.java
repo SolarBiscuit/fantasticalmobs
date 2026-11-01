@@ -8,8 +8,8 @@ import com.solarbiscuit.ratlib.entity.PersistentAngerStore;
 import com.solarbiscuit.ratlib.entity.TraderMob;
 import com.solarbiscuit.ratlib.entity.crowd.CrowdAwareStrollGoal;
 import com.solarbiscuit.ratlib.entity.crowd.CrowdAwareTargetGoal;
-import com.solarbiscuit.ratrep.faction.Factioned;
-import com.solarbiscuit.ratrep.faction.Factions;
+import com.solarbiscuit.ratlib.faction.Factioned;
+import com.solarbiscuit.faction.FactionIds;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -53,7 +53,7 @@ public class TravelingWizardEntity extends TraderMob implements DelegatingNeutra
 
     @Override
     public ResourceLocation getFactionId() {
-        return Factions.MAGIC;
+        return FactionIds.MAGIC;
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -93,7 +93,7 @@ public class TravelingWizardEntity extends TraderMob implements DelegatingNeutra
     @Override
     protected void afterFinalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason,
                                       @Nullable SpawnGroupData spawnData) {
-        FantasyArmorCompat.equipWanderingWizard(this, this.random);
+        FantasyArmorCompat.equipWanderingWizard(this);
         this.setItemSlot(EquipmentSlot.MAINHAND, createWeapon());
     }
 
@@ -113,7 +113,7 @@ public class TravelingWizardEntity extends TraderMob implements DelegatingNeutra
             return false;
         }
         if (target instanceof TravelingWizardEntity
-                || (target instanceof Factioned factioned && Factions.MAGIC.equals(factioned.getFactionId()))) {
+                || (target instanceof Factioned factioned && FactionIds.MAGIC.equals(factioned.getFactionId()))) {
             return false;
         }
         return super.canAttack(target);

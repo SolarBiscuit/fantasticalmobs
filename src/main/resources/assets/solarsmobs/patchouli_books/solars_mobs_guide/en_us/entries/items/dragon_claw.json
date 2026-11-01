@@ -1,0 +1,14 @@
+{
+  "name": "Dragon Claw",
+  "icon": "solarsmobs:dragon_claw",
+  "category": "solarsmobs:items",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "solarsmobs:dragon_claw",
+      "link_recipe": false,
+      "text": "A Curios charm found in dungeon-style chests. While worn, Dragon Knights (and Dragon Mounts: Legacy dragons when that compat is on) within 10 blocks slowly recover health."
+    }
+  ]
+}

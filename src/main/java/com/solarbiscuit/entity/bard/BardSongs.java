@@ -8,7 +8,9 @@ import com.solarbiscuit.SolarsMobs;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
+import net.minecraft.util.profiling.ProfilerFiller;
+import net.minecraft.util.RandomSource;
 import net.minecraftforge.event.AddReloadListenerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -16,90 +18,117 @@ import net.minecraftforge.fml.common.Mod;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @Mod.EventBusSubscriber(modid = SolarsMobs.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class BardSongs {
-    private static final List<Song> OVERWORLD = new ArrayList<>();
-    private static final List<Song> AETHER = new ArrayList<>();
-    private static final List<Song> CATALOG = new ArrayList<>();
-    private static final Map<String, Song> BY_ID = new HashMap<>();
+    public static final int REPERTOIRE_SIZE = 10;
+    public static final int UNLOCKED_DEFAULT = 5;
+
+    private static final List<Song> FALLBACK = List.of(
+            melody("ember_keg_waltz", "Ember Keg Waltz", List.of("ukulele", "vintage_lyre"), 0,
+                    60, 64, 67, 64, 60, 67, 72, 67, 64, 60, 62, 64),
+            melody("hearthside_reel", "Hearthside Reel", List.of("ukulele", "violin"), 0,
+                    62, 64, 67, 69, 67, 64, 62, 60, 62, 64, 67, 62));
+
+    /**
+     * Server data only (bard_songs/ is a datapack folder). Each reload publishes a new immutable
+     * snapshot, so readers never see a half-cleared map. Clients don't read this: the catalog
+     * packet carries the song names.
+     */
+    private static volatile Snapshot songs = Snapshot.of(FALLBACK);
 
     private BardSongs() {}
 
     @SubscribeEvent
     public static void onReload(AddReloadListenerEvent event) {
-        event.addListener((ResourceManagerReloadListener) BardSongs::reload);
+        event.addListener(new SimplePreparableReloadListener<Snapshot>() {
+            @Override
+            protected Snapshot prepare(ResourceManager manager, ProfilerFiller profiler) {
+                return load(manager);
+            }
+
+            @Override
+            protected void apply(Snapshot loaded, ResourceManager manager, ProfilerFiller profiler) {
+                songs = loaded;
+            }
+        });
     }
 
-    public static List<Song> overworld() {
-        return OVERWORLD.isEmpty() ? fallback(false) : OVERWORLD;
-    }
-
-    public static List<Song> aether() {
-        return AETHER.isEmpty() ? fallback(true) : AETHER;
-    }
-
-    public static List<Song> catalog() {
-        return CATALOG;
+    public static List<Song> all() {
+        return songs.all();
     }
 
     public static Song byId(String id) {
         if (id == null || id.isEmpty()) {
             return null;
         }
-        Song song = BY_ID.get(id);
-        if (song != null) {
-            return song;
-        }
-        for (Song fallback : fallback(false)) {
-            if (id.equals(fallback.id())) {
-                return fallback;
-            }
-        }
-        for (Song fallback : fallback(true)) {
-            if (id.equals(fallback.id())) {
-                return fallback;
-            }
-        }
-        return null;
+        return songs.byId().get(id);
     }
 
-    private static void reload(ResourceManager manager) {
-        OVERWORLD.clear();
-        AETHER.clear();
-        CATALOG.clear();
-        BY_ID.clear();
+    public static List<String> rollRepertoire(RandomSource random, String instrumentPath) {
+        List<Song> pool = new ArrayList<>(all());
+        if (pool.isEmpty()) {
+            return List.of();
+        }
+        String path = instrumentPath == null ? "" : instrumentPath.toLowerCase(Locale.ROOT);
+        List<Song> preferred = new ArrayList<>();
+        List<Song> rest = new ArrayList<>();
+        for (Song song : pool) {
+            if (!path.isEmpty() && song.matchesInstrument(path)) {
+                preferred.add(song);
+            } else {
+                rest.add(song);
+            }
+        }
+        Collections.shuffle(preferred, rng(random));
+        Collections.shuffle(rest, rng(random));
+        List<String> ids = new ArrayList<>(REPERTOIRE_SIZE);
+        for (Song song : preferred) {
+            if (ids.size() >= REPERTOIRE_SIZE) {
+                break;
+            }
+            ids.add(song.id());
+        }
+        for (Song song : rest) {
+            if (ids.size() >= REPERTOIRE_SIZE) {
+                break;
+            }
+            ids.add(song.id());
+        }
+        return ids;
+    }
+
+    private static java.util.Random rng(RandomSource random) {
+        return new java.util.Random(random.nextLong());
+    }
+
+    /** Parses on the reload worker thread; {@code apply} swaps it in on the main thread. */
+    private static Snapshot load(ResourceManager manager) {
+        List<Song> loaded = new ArrayList<>();
         Map<ResourceLocation, Resource> resources = manager.listResources("bard_songs",
                 loc -> loc.getPath().endsWith(".json"));
         for (Map.Entry<ResourceLocation, Resource> entry : resources.entrySet()) {
             try (InputStreamReader reader = new InputStreamReader(entry.getValue().open(), StandardCharsets.UTF_8)) {
                 JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
-                Song song = parse(entry.getKey(), json);
-                BY_ID.put(song.id(), song);
-                if (song.catalog()) {
-                    CATALOG.add(song);
-                } else if (json.has("aether") && json.get("aether").getAsBoolean()) {
-                    AETHER.add(song);
-                } else {
-                    OVERWORLD.add(song);
-                }
+                loaded.add(parse(entry.getKey(), json));
             } catch (Exception ignored) {
             }
         }
-        if (OVERWORLD.isEmpty()) {
-            for (Song song : fallback(false)) {
-                OVERWORLD.add(song);
-                BY_ID.putIfAbsent(song.id(), song);
+        return Snapshot.of(loaded.isEmpty() ? FALLBACK : loaded);
+    }
+
+    private record Snapshot(List<Song> all, Map<String, Song> byId) {
+        static Snapshot of(List<Song> songs) {
+            Map<String, Song> byId = new HashMap<>();
+            for (Song song : songs) {
+                byId.putIfAbsent(song.id(), song);
             }
-        }
-        if (AETHER.isEmpty()) {
-            for (Song song : fallback(true)) {
-                AETHER.add(song);
-                BY_ID.putIfAbsent(song.id(), song);
-            }
+            return new Snapshot(List.copyOf(songs), Map.copyOf(byId));
         }
     }
 
@@ -118,53 +147,57 @@ public final class BardSongs {
         int dot = path.lastIndexOf('.');
         String fileId = path.substring(slash + 1, dot > slash ? dot : path.length());
         String id = json.has("id") ? json.get("id").getAsString() : fileId;
-        boolean catalog = json.has("catalog") && json.get("catalog").getAsBoolean();
         String artist = json.has("artist") ? json.get("artist").getAsString() : "";
         String title = json.has("title") ? json.get("title").getAsString() : id;
-        return new Song(id, artist, title, catalog, parsed);
-    }
-
-    private static List<Song> fallback(boolean aether) {
-        if (aether) {
-            return List.of(
-                    melody("aether_hymn", 0, 64, 67, 71, 72, 71, 67, 64),
-                    melody("aether_drift", 4, 60, 64, 67, 72, 67, 64),
-                    melody("aether_veil", 8, 62, 65, 69, 72, 69, 65, 62)
-            );
+        List<String> instruments = new ArrayList<>();
+        if (json.has("instruments") && json.get("instruments").isJsonArray()) {
+            for (JsonElement element : json.getAsJsonArray("instruments")) {
+                instruments.add(element.getAsString().toLowerCase(Locale.ROOT));
+            }
         }
-        return List.of(
-                melody("twinkle", 0, 60, 60, 67, 67, 69, 69, 67, 65, 65, 64, 64, 62, 62, 60),
-                melody("ode_to_joy", 0, 64, 64, 65, 67, 67, 65, 64, 62, 60, 60, 62, 64, 64, 62, 62),
-                melody("mary", 0, 64, 62, 60, 62, 64, 64, 64, 62, 62, 62, 64, 67, 67),
-                melody("scale", 0, 60, 62, 64, 65, 67, 69, 71, 72, 71, 69, 67, 65, 64, 62, 60),
-                melody("fanfare", 0, 67, 64, 60, 64, 67, 72, 67, 64, 60),
-                melody("arp", 0, 60, 64, 67, 64, 60, 64, 67, 72),
-                melody("walk", 2, 62, 64, 65, 67, 69, 67, 65, 64, 62),
-                melody("descent", 0, 72, 71, 69, 67, 65, 64, 62, 60),
-                melody("climb", 0, 60, 67, 64, 67, 60, 67, 64, 60),
-                melody("lull", 0, 65, 64, 62, 60, 62, 64, 65, 67),
-                melody("rise", 4, 69, 67, 65, 64, 62, 60, 62, 64),
-                melody("drone", 0, 60, 62, 64, 60, 64, 62, 60)
-        );
+        return new Song(id, artist, title, instruments, parsed);
     }
 
-    private static Song melody(String id, int start, int... notes) {
+    private static Song melody(String id, String title, List<String> instruments, int start, int... notes) {
         List<Note> list = new ArrayList<>();
         int t = start;
         for (int note : notes) {
             list.add(new Note(t, note, 8));
             t += 8;
         }
-        return new Song(id, "", id, false, list);
+        return new Song(id, "", title, instruments, list);
     }
 
-    public record Song(String id, String artist, String title, boolean catalog, List<Note> notes) {
-        public int lengthTicks() {
+    /** {@code cycleTicks} is derived from the notes once at construction; it is read every tick while playing. */
+    public record Song(String id, String artist, String title, List<String> instruments, List<Note> notes,
+                       int cycleTicks) {
+        public Song(String id, String artist, String title, List<String> instruments, List<Note> notes) {
+            this(id, artist, title, List.copyOf(instruments), List.copyOf(notes), cycleTicksOf(notes));
+        }
+
+        private static int cycleTicksOf(List<Note> notes) {
             int max = 40;
             for (Note note : notes) {
                 max = Math.max(max, note.tick() + note.duration());
             }
-            return max + 20;
+            return max;
+        }
+
+        public int lengthTicks() {
+            return cycleTicks() + 20;
+        }
+
+        public boolean matchesInstrument(String path) {
+            if (path == null || path.isEmpty() || instruments == null || instruments.isEmpty()) {
+                return false;
+            }
+            String lower = path.toLowerCase(Locale.ROOT);
+            for (String instrument : instruments) {
+                if (lower.contains(instrument) || instrument.contains(lower)) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         public String displayName() {

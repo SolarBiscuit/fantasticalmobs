@@ -23,7 +23,7 @@ public final class GenshinInstrumentCompat {
 
     private static final Set<String> GI_ITEMS = Set.of(
             "windsong_lyre", "vintage_lyre", "floral_zither", "glorious_drum",
-            "ukulele", "djem_djem_drum", "nightwind_horn"
+            "ukulele", "djem_djem_drum"
     );
     private static final Set<String> EMI_ITEMS = Set.of(
             "violin", "guitar", "trombone", "saxophone", "pipa", "shamisen"
@@ -75,7 +75,6 @@ public final class GenshinInstrumentCompat {
             addIfPresent(pool, GI_ID, "glorious_drum", "glorious_drum", null);
             addIfPresent(pool, GI_ID, "ukulele", "ukulele", null);
             addIfPresent(pool, GI_ID, "djem_djem_drum", "djem_djem_drum", null);
-            addIfPresent(pool, GI_ID, "nightwind_horn", "nightwind_horn", null);
         }
         if (evenMoreLoaded() && genshinLoaded()) {
             addIfPresent(pool, EMI_ID, "violin", "violin_full", EMI_ID + ":violin_bow");

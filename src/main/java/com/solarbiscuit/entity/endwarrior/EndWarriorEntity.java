@@ -4,8 +4,8 @@ import com.solarbiscuit.ratlib.entity.DelegatingNeutralMob;
 import com.solarbiscuit.ratlib.entity.PersistentAngerStore;
 import com.solarbiscuit.ratlib.entity.crowd.CrowdAwareStrollGoal;
 import com.solarbiscuit.ratlib.entity.EquipmentDrops;
-import com.solarbiscuit.ratrep.faction.Factioned;
-import com.solarbiscuit.ratrep.faction.Factions;
+import com.solarbiscuit.ratlib.faction.Factioned;
+import com.solarbiscuit.faction.FactionIds;
 import com.solarbiscuit.faction.FactionRelations;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -58,7 +58,7 @@ public class EndWarriorEntity extends PathfinderMob implements DelegatingNeutral
 
     @Override
     public ResourceLocation getFactionId() {
-        return Factions.ENDER;
+        return FactionIds.ENDER;
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -137,11 +137,10 @@ public class EndWarriorEntity extends PathfinderMob implements DelegatingNeutral
     }
 
     private boolean isDragonNearby() {
-        if (!(this.level() instanceof ServerLevel serverLevel) || serverLevel.getDragonFight() == null) {
-            return false;
-        }
-        return !serverLevel.getEntitiesOfClass(EnderDragon.class, this.getBoundingBox().inflate(128.0D),
-                EnderDragon::isAlive).isEmpty();
+        // Typed query: only EnderDragon instances are visited, not every entity in the 257-block cube.
+        // The dragon itself is in the entity sections, so its parts needn't be checked.
+        return !this.level().getEntitiesOfClass(EnderDragon.class, this.getBoundingBox().inflate(128.0D),
+                LivingEntity::isAlive).isEmpty();
     }
 
     @Nullable

@@ -3,9 +3,9 @@ package com.solarbiscuit.event;
 import com.solarbiscuit.SolarsMobs;
 import com.solarbiscuit.advancement.ModAdvancements;
 import com.solarbiscuit.entity.endwarrior.EndWarriorEntity;
-import com.solarbiscuit.ratrep.faction.Factioned;
-import com.solarbiscuit.ratrep.faction.Factions;
+import com.solarbiscuit.faction.FactionIds;
 import com.solarbiscuit.faction.FactionRelations;
+import com.solarbiscuit.ratlib.faction.Factioned;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -25,8 +25,11 @@ import net.minecraftforge.event.entity.living.EnderManAngerEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
+
+import java.util.List;
 
 @Mod.EventBusSubscriber(modid = SolarsMobs.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class EnderRingEvents {
@@ -39,15 +42,24 @@ public class EnderRingEvents {
             return;
         }
 
-        if (FactionRelations.hasSacredEnderRing(player)) {
-            calmEndermen(player);
-        }
-
-        if (player.tickCount % 20 != 0) {
+        // Curios lookup + 48-block scan is too heavy per tick; staggered so players don't all scan together.
+        // New aggro is still blocked every tick by onEndermanAnger.
+        int phase = player.tickCount + player.getId();
+        if (phase % 10 != 0) {
             return;
         }
 
-        if (FactionRelations.hasSacredEnderRing(player) && player.level().dimension() == Level.END) {
+        boolean hasRing = FactionRelations.hasSacredEnderRing(player);
+        if (hasRing) {
+            calmEndermen(player);
+        }
+
+        // Every other throttled pass (20 ticks); the 40-tick effect outlasts the gap.
+        if (phase % 20 != 0) {
+            return;
+        }
+
+        if (hasRing && player.level().dimension() == Level.END) {
             player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 40, 0, true, false, true));
         }
     }
@@ -112,7 +124,11 @@ public class EnderRingEvents {
 
     private static void calmEndermen(Player player) {
         AABB box = player.getBoundingBox().inflate(48.0D);
-        for (Mob mob : player.level().getEntitiesOfClass(Mob.class, box, EnderRingEvents::isEndermanLike)) {
+        // Only fall back to the broad Mob query when Enderman Overhaul's non-EnderMan mobs can exist.
+        List<? extends Mob> endermen = ModList.get().isLoaded(ENDERMAN_OVERHAUL_ID)
+                ? player.level().getEntitiesOfClass(Mob.class, box, EnderRingEvents::isEndermanLike)
+                : player.level().getEntitiesOfClass(EnderMan.class, box);
+        for (Mob mob : endermen) {
             boolean targetingPlayer = mob.getTarget() == player
                     || mob.getLastHurtByMob() == player
                     || (mob instanceof NeutralMob neutral
@@ -147,6 +163,6 @@ public class EnderRingEvents {
         if (isEndermanLike(entity)) {
             return true;
         }
-        return entity instanceof Factioned factioned && Factions.ENDER.equals(factioned.getFactionId());
+        return entity instanceof Factioned factioned && FactionIds.ENDER.equals(factioned.getFactionId());
     }
 }

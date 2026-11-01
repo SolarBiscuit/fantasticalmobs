@@ -1,13 +1,10 @@
 package com.solarbiscuit.event;
 
-import com.solarbiscuit.SolarsMobs;
 import com.solarbiscuit.advancement.ModAdvancements;
 import com.solarbiscuit.ratrep.event.ReputationChangedEvent;
 import com.solarbiscuit.ratrep.reputation.ReputationThresholds;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
-@Mod.EventBusSubscriber(modid = SolarsMobs.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class ReputationAdvancementEvents {
     private ReputationAdvancementEvents() {}
 

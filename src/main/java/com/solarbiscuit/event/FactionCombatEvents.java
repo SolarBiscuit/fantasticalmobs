@@ -2,9 +2,9 @@ package com.solarbiscuit.event;
 
 import com.solarbiscuit.SolarsMobs;
 import com.solarbiscuit.entity.archer.ArcherEntity;
-import com.solarbiscuit.ratrep.faction.Factioned;
-import com.solarbiscuit.ratrep.faction.Factions;
+import com.solarbiscuit.faction.FactionIds;
 import com.solarbiscuit.faction.FactionRelations;
+import com.solarbiscuit.ratlib.faction.Factioned;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -23,10 +23,11 @@ public class FactionCombatEvents {
         if (!(event.getEntity() instanceof ArcherEntity archer) || archer.level().isClientSide()) {
             return;
         }
-        if (com.solarbiscuit.ratlib.entity.crowd.CrowdPathing.isCrowded(archer)) {
+        // Cheap tick gate first; isCrowded does a map lookup and periodic neighbour sampling.
+        if ((archer.tickCount + archer.getId()) % 20 != 0) {
             return;
         }
-        if ((archer.tickCount + archer.getId()) % 20 != 0) {
+        if (com.solarbiscuit.ratlib.entity.crowd.CrowdPathing.isCrowded(archer)) {
             return;
         }
         double range = archer.getAttributeValue(Attributes.FOLLOW_RANGE);
@@ -61,11 +62,11 @@ public class FactionCombatEvents {
             return;
         }
         ResourceLocation faction = factioned.getFactionId();
-        if (Factions.NATURE.equals(faction)) {
+        if (FactionIds.NATURE.equals(faction)) {
             event.setCanceled(true);
             return;
         }
-        if (Factions.MAGIC.equals(faction) && target.getLastHurtByMob() != attacker) {
+        if (FactionIds.MAGIC.equals(faction) && target.getLastHurtByMob() != attacker) {
             event.setCanceled(true);
         }
     }

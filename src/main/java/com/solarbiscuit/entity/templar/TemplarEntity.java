@@ -1,13 +1,14 @@
 package com.solarbiscuit.entity.templar;
 
 import com.solarbiscuit.advancement.ModAdvancements;
+import com.solarbiscuit.compat.EconomyCompat;
 import com.solarbiscuit.ratlib.economy.CoinServices;
 import com.solarbiscuit.compat.simplyswords.SimplySwordsCompat;
 import com.solarbiscuit.ratlib.entity.DelegatingNeutralMob;
 import com.solarbiscuit.ratlib.entity.PersistentAngerStore;
 import com.solarbiscuit.ratlib.entity.EquipmentDrops;
-import com.solarbiscuit.ratrep.faction.Factioned;
-import com.solarbiscuit.ratrep.faction.Factions;
+import com.solarbiscuit.ratlib.faction.Factioned;
+import com.solarbiscuit.faction.FactionIds;
 import com.solarbiscuit.faction.FactionRelations;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
@@ -59,6 +60,8 @@ public class TemplarEntity extends PathfinderMob implements DelegatingNeutralMob
     @Nullable
     private UUID recruiterUUID;
     private int recruiterGoldGiven;
+    private int jumpCooldown;
+    private boolean arrowThreat;
 
     public TemplarEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -71,16 +74,16 @@ public class TemplarEntity extends PathfinderMob implements DelegatingNeutralMob
 
     @Override
     public ResourceLocation getFactionId() {
-        return Factions.HOLY;
+        return FactionIds.AETHER;
     }
 
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
-                .add(Attributes.MAX_HEALTH, 28.0D)
+                .add(Attributes.MAX_HEALTH, 40.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.23D)
                 .add(Attributes.ATTACK_DAMAGE, 4.0D)
                 .add(Attributes.FOLLOW_RANGE, 24.0D)
-                .add(Attributes.ARMOR, 4.0D);
+                .add(Attributes.ARMOR, 12.0D);
     }
 
     @Override
@@ -109,7 +112,7 @@ public class TemplarEntity extends PathfinderMob implements DelegatingNeutralMob
         });
         this.targetSelector.addGoal(2, new ProtectRecruiterGoal(this));
         this.targetSelector.addGoal(3, new CrowdAwareTargetGoal<>(this, LivingEntity.class, 10, true, false,
-                FactionRelations::isHolyFoe));
+                FactionRelations::isAetherFoe));
         this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
                 living -> living instanceof Player player
                         && (this.isAngryAt(player) || FactionRelations.shouldHuntPlayer(this, player))));
@@ -120,6 +123,13 @@ public class TemplarEntity extends PathfinderMob implements DelegatingNeutralMob
         super.aiStep();
         if (!this.level().isClientSide) {
             this.updatePersistentAnger((ServerLevel) this.level(), true);
+            if (this.jumpCooldown > 0) {
+                this.jumpCooldown--;
+            }
+            tickShieldBlock();
+            if (com.solarbiscuit.entity.SolarNavigation.tickSprintJump(this, this.jumpCooldown)) {
+                this.jumpCooldown = 15;
+            }
             if (this.remainingHireTicks > 0) {
                 this.remainingHireTicks--;
                 if (this.remainingHireTicks <= 0) {
@@ -153,9 +163,9 @@ public class TemplarEntity extends PathfinderMob implements DelegatingNeutralMob
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         boolean goldIngot = stack.is(Items.GOLD_INGOT);
-        boolean goldCoinHeld = CoinServices.get().isGoldCoin(stack);
+        boolean goldCoinHeld = EconomyCompat.coinsEnabled() && CoinServices.get().isGoldCoin(stack);
         boolean goldFromPurse = !goldIngot && !goldCoinHeld
-                && CoinServices.isLoaded()
+                && EconomyCompat.coinsEnabled()
                 && CoinServices.get().count(player, "gold_coin") >= 1;
         int hireTicks = 0;
         if (goldIngot) {
@@ -199,11 +209,30 @@ public class TemplarEntity extends PathfinderMob implements DelegatingNeutralMob
         return super.mobInteract(player, hand);
     }
 
+    private void tickShieldBlock() {
+        if (this.getOffhandItem().isEmpty() || !this.getOffhandItem().is(Items.SHIELD)) {
+            return;
+        }
+        LivingEntity target = this.getTarget();
+        boolean incomingMelee = target != null && target.swinging && this.distanceTo(target) < 4.0F;
+        // The arrow scan is the costly part; refresh it every 4 ticks. Arrows stuck in the ground
+        // don't move between ticks, so they no longer keep the shield up near old fights.
+        if ((this.tickCount + this.getId()) % 4 == 0) {
+            this.arrowThreat = !this.level().getEntitiesOfClass(AbstractArrow.class, this.getBoundingBox().inflate(6.0D),
+                    arrow -> arrow.isAlive()
+                            && (arrow.getX() != arrow.xo || arrow.getY() != arrow.yo || arrow.getZ() != arrow.zo)
+                            && arrow.getOwner() != this).isEmpty();
+        }
+        if (incomingMelee || this.arrowThreat) {
+            this.startUsingItem(InteractionHand.OFF_HAND);
+        } else if (this.isUsingItem() && this.getUsedItemHand() == InteractionHand.OFF_HAND) {
+            this.stopUsingItem();
+        }
+    }
+
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (!this.level().isClientSide && source.getDirectEntity() instanceof AbstractArrow
-                && !this.getMainHandItem().isEmpty()) {
-            this.playSound(SoundEvents.SHIELD_BLOCK, 1.0F, 0.8F + this.random.nextFloat() * 0.4F);
+        if (com.solarbiscuit.entity.SolarCombat.bounceArrow(this, source, 0.25F)) {
             return false;
         }
         return super.hurt(source, amount);
@@ -251,7 +280,7 @@ public class TemplarEntity extends PathfinderMob implements DelegatingNeutralMob
         if (FactionRelations.cannotAttackPlayer(this, target)) {
             return false;
         }
-        if (target instanceof TemplarEntity || (target instanceof Factioned factioned && Factions.HOLY.equals(factioned.getFactionId()))) {
+        if (target instanceof TemplarEntity || (target instanceof Factioned factioned && FactionIds.AETHER.equals(factioned.getFactionId()))) {
             return false;
         }
         return super.canAttack(target);
@@ -309,9 +338,13 @@ public class TemplarEntity extends PathfinderMob implements DelegatingNeutralMob
 
         @Override
         public boolean canContinueToUse() {
+            // The cached player object survives a dimension change, so also require the same level.
             return this.templar.isHired()
                     && this.recruiter != null
                     && this.recruiter.isAlive()
+                    && !this.recruiter.isRemoved()
+                    && this.recruiter.level() == this.templar.level()
+                    && this.templar.isRecruiter(this.recruiter)
                     && !this.templar.getNavigation().isDone()
                     && this.templar.distanceToSqr(this.recruiter) > 9.0D;
         }
@@ -335,7 +368,9 @@ public class TemplarEntity extends PathfinderMob implements DelegatingNeutralMob
             this.templar.getLookControl().setLookAt(this.recruiter, 10.0F, this.templar.getMaxHeadXRot());
             if (--this.timeToRecalcPath <= 0) {
                 this.timeToRecalcPath = com.solarbiscuit.ratlib.entity.crowd.CrowdPathing.recastInterval(this.templar);
-                if (this.templar.distanceToSqr(this.recruiter) >= 1024.0D && this.templar.level() instanceof ServerLevel) {
+                if (this.templar.distanceToSqr(this.recruiter) >= 1024.0D && this.templar.level() instanceof ServerLevel
+                        && this.recruiter.level() == this.templar.level()
+                        && this.templar.level().hasChunkAt(this.recruiter.blockPosition())) {
                     this.templar.teleportTo(this.recruiter.getX(), this.recruiter.getY(), this.recruiter.getZ());
                 } else {
                     this.templar.getNavigation().moveTo(this.recruiter, 1.1D);
@@ -378,6 +413,8 @@ public class TemplarEntity extends PathfinderMob implements DelegatingNeutralMob
         @Override
         public void start() {
             this.templar.setTarget(this.candidate);
+            // Don't keep the last attacker (possibly a logged-out player) for the Templar's lifetime.
+            this.candidate = null;
             super.start();
         }
     }

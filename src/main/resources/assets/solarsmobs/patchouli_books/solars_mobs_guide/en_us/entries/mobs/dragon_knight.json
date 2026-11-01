@@ -1,0 +1,18 @@
+{
+  "name": "Dragon Knight",
+  "icon": "solarsmobs:dragon_knight_spawn_egg",
+  "category": "solarsmobs:mobs",
+  "sortnum": 11,
+  "pages": [
+    {
+      "type": "patchouli:entity",
+      "entity": "solarsmobs:dragon_knight",
+      "scale": 0.7,
+      "text": "Rare 1.2-scale dragonslayers. Faction: $(l)Nature$(). Neutral until provoked unless your reputation says otherwise."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "With Fantasy Armor they wear the Sunset Wings set, otherwise full netherite. Fantasy Weapons gives them the Sunset Wings Claymore, otherwise a Sharpness III diamond sword. With Feur Elytra Wings they also wear Crystal Claw Wings on their back. They switch to a Power IV bow at range, sprint-jump, and can bounce arrows. Below half health they drink Instant Health and gain Strength and Haste once."
+    }
+  ]
+}

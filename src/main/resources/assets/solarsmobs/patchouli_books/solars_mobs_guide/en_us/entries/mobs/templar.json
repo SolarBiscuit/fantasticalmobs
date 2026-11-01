@@ -1,5 +1,5 @@
 {
-  "name": "Templar",
+  "name": "Aetherial Templar",
   "icon": "solarsmobs:templar_spawn_egg",
   "category": "solarsmobs:mobs",
   "sortnum": 2,
@@ -8,11 +8,11 @@
       "type": "patchouli:entity",
       "entity": "solarsmobs:templar",
       "scale": 0.85,
-      "text": "Faction: $(l)Holy$()."
+      "text": "Faction: $(l)Aether$()."
     },
     {
       "type": "patchouli:text",
-      "text": "Wear or hold a Holy Cross, then offer a gold ingot (or a gold coin if Rat Currency is installed) to hire them. Templars rarely drop a Holy Cross of their own."
+      "text": "Wear or hold a Holy Cross, then offer a gold ingot (or a gold coin if Rat Currency is installed) to hire them. Sturdier than they used to be, they raise a banner shield against melee and some arrows, and they sprint-jump short obstacles. Aetherial Templars rarely drop a Holy Cross of their own."
     }
   ]
 }

@@ -1,0 +1,10 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": "#solarsmobs:wasteland",
+  "spawners": {
+    "type": "solarsmobs:wasteland_scavenger",
+    "weight": 1,
+    "minCount": 1,
+    "maxCount": 1
+  }
+}

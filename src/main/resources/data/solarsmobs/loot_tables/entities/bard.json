@@ -9,6 +9,10 @@
         {
           "condition": "minecraft:random_chance",
           "chance": 0.1
+        },
+        {
+          "condition": "solarsmobs:item_enabled",
+          "item": "solarsmobs:guitar_pick"
         }
       ],
       "entries": [

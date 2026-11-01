@@ -2,6 +2,7 @@ package com.solarbiscuit.event;
 
 import com.solarbiscuit.SolarsMobs;
 import com.solarbiscuit.item.SolarsMobsGuideItem;
+import com.solarbiscuit.config.SolarsMobsItemConfig;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -23,6 +24,9 @@ public final class GuideBookEvents {
         }
         CompoundTag persisted = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
         if (persisted.getBoolean(GOT_GUIDE)) {
+            return;
+        }
+        if (!SolarsMobsItemConfig.isEnabled(SolarsMobsGuideItem.createStack())) {
             return;
         }
         persisted.putBoolean(GOT_GUIDE, true);

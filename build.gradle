@@ -12,7 +12,8 @@ version = "${mod_version}"
 group = "${mod_group_id}"
 
 base {
-    archivesName = mod_id
+    // Display name is FantasticalMobs; mod_id stays "solarsmobs" so existing worlds and configs keep working.
+    archivesName = 'fantasticalmobs'
 }
 
 // Mojang ships Java 17 to end users in 1.18+, so your mod should target Java 17.
@@ -91,7 +92,8 @@ repositories {
 dependencies {
     minecraft "net.minecraftforge:forge:1.20.1-47.4.16"
     implementation fg.deobf("com.solarbiscuit:ratlib:${ratlib_version}")
-    implementation fg.deobf("com.solarbiscuit:ratrep:${ratrep_version}")
+    compileOnly fg.deobf("com.solarbiscuit:ratrep:${ratrep_version}")
+    runtimeOnly fg.deobf("com.solarbiscuit:ratrep:${ratrep_version}")
 
     // Curios API (Forge 1.20.1) — https://docs.illusivesoulworks.com/category/curios
     compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}:api")
@@ -106,9 +108,6 @@ dependencies {
             compileOnly fg.deobf(mavenCoord)
         }
     }
-    addOptionalCompileOnly("sophisticatedcore-1.20.1-1.3.5.1505.jar", "maven.modrinth:sophisticated-core:1.20.1-1.3.5.1505")
-    addOptionalCompileOnly("sophisticatedstorage-1.20.1-1.4.25.1488.jar", "maven.modrinth:sophisticated-storage:1.20.1-1.4.25.1488")
-    addOptionalCompileOnly("sophisticatedbackpacks-1.20.1-3.24.24.1538.jar", "maven.modrinth:sophisticated-backpacks:1.20.1-3.24.24.1538")
     addOptionalCompileOnly("Jade-1.20.1-Forge-11.13.2.jar", "maven.modrinth:jade:11.13.2+forge")
     addOptionalCompileOnly("Patchouli-1.20.1-84-FORGE.jar", "vazkii.patchouli:Patchouli:1.20.1-84-FORGE")
 }

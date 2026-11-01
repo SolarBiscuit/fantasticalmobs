@@ -2,8 +2,10 @@ package com.solarbiscuit.item;
 
 import com.solarbiscuit.compat.curios.CuriosCompat;
 import com.solarbiscuit.registry.ModItems;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeableLeatherItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -12,9 +14,20 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public class GuitarPickItem extends Item {
+public class GuitarPickItem extends Item implements DyeableLeatherItem {
+    public static final int DEFAULT_COLOR = 0xD87F33;
+
     public GuitarPickItem(Properties properties) {
         super(properties);
+    }
+
+    @Override
+    public int getColor(ItemStack stack) {
+        CompoundTag display = stack.getTagElement("display");
+        if (display != null && display.contains("color", 99)) {
+            return display.getInt("color");
+        }
+        return DEFAULT_COLOR;
     }
 
     public static boolean hasForDiscount(Player player) {

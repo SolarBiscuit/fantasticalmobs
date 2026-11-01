@@ -3,7 +3,7 @@
   "biomes": "#solarsmobs:traveling_wizard_spawns",
   "spawners": {
     "type": "solarsmobs:traveling_wizard",
-    "weight": 5,
+    "weight": 4,
     "minCount": 1,
     "maxCount": 1
   }

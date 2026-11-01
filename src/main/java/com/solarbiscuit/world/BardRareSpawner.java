@@ -1,8 +1,10 @@
 package com.solarbiscuit.world;
 
+import com.solarbiscuit.ratlib.util.Dimensions;
 import com.solarbiscuit.SolarsMobs;
 import com.solarbiscuit.compat.minecolonies.MineColoniesCompat;
 import com.solarbiscuit.config.MobId;
+import com.solarbiscuit.config.SolarsMobsEntityConfig;
 import com.solarbiscuit.config.SolarsMobsServerConfig;
 import com.solarbiscuit.ratlib.config.MobSettingsSpec;
 import com.solarbiscuit.ratlib.spawn.ConfiguredAttributes;
@@ -51,25 +53,28 @@ public final class BardRareSpawner {
             return;
         }
         RandomSource random = level.random;
-        boolean aether = DimensionIds.isAether(level);
+        boolean aether = Dimensions.isAether(level);
         boolean overworld = level.dimension() == ServerLevel.OVERWORLD;
         if (!aether && !overworld) {
             return;
         }
         BlockPos origin = player.blockPosition();
         if (aether) {
-            if (random.nextInt(10000) != 0) {
+            if (random.nextInt(13333) != 0) {
                 return;
             }
         } else {
-            if (random.nextInt(500) != 0) {
+            if (random.nextInt(667) != 0) {
                 return;
             }
             boolean nearSettlement = VillageNearby.nearVillageStructure(level, origin)
                     || MineColoniesCompat.nearColony(level, origin);
-            if (!nearSettlement && random.nextInt(20) != 0) {
+            if (!nearSettlement && random.nextInt(27) != 0) {
                 return;
             }
+        }
+        if (random.nextDouble() >= SolarsMobsEntityConfig.spawnChance(type)) {
+            return;
         }
         if (!level.getEntitiesOfClass(BardEntity.class, player.getBoundingBox().inflate(48.0D)).isEmpty()) {
             return;
@@ -83,8 +88,13 @@ public final class BardRareSpawner {
             dz = -dz;
         }
         BlockPos xz = origin.offset(dx, 0, dz);
+        // getHeightmapPos would load (or generate) the chunk on the server thread; only use ticking ones.
+        if (!level.isPositionEntityTicking(xz)) {
+            return;
+        }
         BlockPos spawn = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, xz);
-        if (SolarsMobsServerConfig.isBiomeBanned(type, level, spawn)) {
+        if (SolarsMobsServerConfig.isBiomeBanned(type, level, spawn)
+                || SolarSpawnPolicy.bannedFromWasteland(type, level, spawn)) {
             return;
         }
         if (StructureRooftop.shouldReject(level, spawn, random)) {

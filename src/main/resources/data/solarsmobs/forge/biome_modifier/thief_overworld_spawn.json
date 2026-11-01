@@ -3,7 +3,7 @@
   "biomes": "#minecraft:is_overworld",
   "spawners": {
     "type": "solarsmobs:thief",
-    "weight": 33,
+    "weight": 25,
     "minCount": 1,
     "maxCount": 4
   }

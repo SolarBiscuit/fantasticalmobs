@@ -15,6 +15,8 @@ public final class ModNetwork {
                 OpenBardCatalogPacket::encode, OpenBardCatalogPacket::decode, OpenBardCatalogPacket::handle);
         CHANNEL.register(RequestBardSongPacket.class, NetworkDirection.PLAY_TO_SERVER,
                 RequestBardSongPacket::encode, RequestBardSongPacket::decode, RequestBardSongPacket::handle);
+        CHANNEL.register(OpenRelicBagPacket.class, NetworkDirection.PLAY_TO_SERVER,
+                OpenRelicBagPacket::encode, OpenRelicBagPacket::decode, OpenRelicBagPacket::handle);
     }
 
     public static void sendTo(ServerPlayer player, Object packet) {

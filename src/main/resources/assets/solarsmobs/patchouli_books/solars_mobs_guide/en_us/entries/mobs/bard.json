@@ -12,7 +12,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Right-click to open their song catalog. Pay a gold coin, or a gold ingot if coins are not in the pack. A Guitar Pick halves the coin price. They need a rest between requests, and the fee rises if you keep asking."
+      "text": "Each bard knows ten original tavern and ancient songs. Five play for anyone; the rest stay locked unless you carry a Guitar Pick. Paid requests loop three times. Ambient playing is rare. Fees start at silver or better, or iron/gold ingots at half quantity if Rat Currency is off."
     }
   ]
 }

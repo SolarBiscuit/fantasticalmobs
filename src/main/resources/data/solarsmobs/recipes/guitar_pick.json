@@ -1,6 +1,12 @@
 {
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
+  "conditions": [
+    {
+      "type": "solarsmobs:item_enabled",
+      "item": "guitar_pick"
+    }
+  ],
   "ingredients": [
     { "item": "minecraft:orange_dye" },
     { "item": "minecraft:gold_nugget" }

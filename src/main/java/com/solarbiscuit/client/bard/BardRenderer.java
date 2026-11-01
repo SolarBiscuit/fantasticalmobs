@@ -12,7 +12,7 @@ public class BardRenderer extends HumanoidMobRenderer<BardEntity, BardModel> {
     private static final HumanoidSkinTextures SKINS = new HumanoidSkinTextures("bard");
 
     public BardRenderer(EntityRendererProvider.Context context) {
-        super(context, new BardModel(context.bakeLayer(ModelLayers.PLAYER)), 0.5F);
+        super(context, new BardModel(context.bakeLayer(ModelLayers.PLAYER_SLIM)), 0.5F);
         this.addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
     }
 

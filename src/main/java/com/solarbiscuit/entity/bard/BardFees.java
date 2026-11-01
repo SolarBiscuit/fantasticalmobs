@@ -1,5 +1,6 @@
 package com.solarbiscuit.entity.bard;
 
+import com.solarbiscuit.compat.EconomyCompat;
 import com.solarbiscuit.item.GuitarPickItem;
 import com.solarbiscuit.ratlib.economy.CoinService;
 import com.solarbiscuit.ratlib.economy.CoinServices;
@@ -16,6 +17,7 @@ public final class BardFees {
     public static final int COOLDOWN_TICKS = 1200;
     public static final int DECAY_TICKS = 1200;
     public static final double FEE_PER_STACK = 1.05D;
+    private static final double BASE_GOLD_COINS = 3.0D;
 
     private static final String KEY_COOLDOWN = "bardSongCooldownUntil";
     private static final String KEY_STACKS = "bardFeeStacks";
@@ -67,23 +69,25 @@ public final class BardFees {
     public static boolean takePayment(ServerPlayer player) {
         boolean discount = GuitarPickItem.hasForDiscount(player);
         int stacks = feeStacks(player);
-        if (CoinServices.isLoaded()) {
+        if (EconomyCompat.coinsEnabled()) {
             return takeCopper(player, copperCost(stacks, discount));
         }
-        return removeOneIngot(player);
+        return takeIngots(player, ingotCost(stacks, discount));
     }
 
     public static int copperCost(int stacks, boolean discount) {
-        double cost = copperPerGold() * Math.pow(FEE_PER_STACK, Math.max(0, stacks));
+        double cost = copperPerGold() * BASE_GOLD_COINS * Math.pow(FEE_PER_STACK, Math.max(0, stacks));
         if (discount) {
             cost *= 0.5D;
         }
-        return Math.max(1, (int) Math.round(cost));
+        int copper = Math.max(1, (int) Math.round(cost));
+        return Math.max(copperPerSilver(), copper);
     }
 
     public static String formatCost(int stacks, boolean discount) {
-        if (!CoinServices.isLoaded()) {
-            return Component.translatable("solarsmobs.bard.catalog.cost_ingot").getString();
+        if (!EconomyCompat.coinsEnabled()) {
+            int ingots = ingotCost(stacks, discount);
+            return Component.translatable("solarsmobs.bard.catalog.cost_ingots", ingots).getString();
         }
         int copper = copperCost(stacks, discount);
         List<ItemStack> mixed = CoinServices.get().mixedFromCopper(copper);
@@ -103,6 +107,46 @@ public final class BardFees {
         return builder.length() == 0
                 ? Component.translatable("solarsmobs.bard.catalog.cost_coin").getString()
                 : builder.toString();
+    }
+
+    private static int ingotCost(int stacks, boolean discount) {
+        double goldCoins = BASE_GOLD_COINS * Math.pow(FEE_PER_STACK, Math.max(0, stacks));
+        if (discount) {
+            goldCoins *= 0.5D;
+        }
+        return Math.max(1, (int) Math.ceil(goldCoins / 2.0D));
+    }
+
+    private static boolean takeIngots(ServerPlayer player, int needed) {
+        if (removeIngots(player, Items.GOLD_INGOT, needed)) {
+            return true;
+        }
+        return removeIngots(player, Items.IRON_INGOT, needed);
+    }
+
+    private static boolean removeIngots(ServerPlayer player, net.minecraft.world.item.Item item, int needed) {
+        int total = 0;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack stack = player.getInventory().getItem(i);
+            if (stack.is(item)) {
+                total += stack.getCount();
+            }
+        }
+        if (total < needed) {
+            return false;
+        }
+        int remaining = needed;
+        for (int i = 0; i < player.getInventory().getContainerSize() && remaining > 0; i++) {
+            ItemStack stack = player.getInventory().getItem(i);
+            if (!stack.is(item)) {
+                continue;
+            }
+            int take = Math.min(remaining, stack.getCount());
+            stack.shrink(take);
+            remaining -= take;
+        }
+        player.getInventory().setChanged();
+        return true;
     }
 
     private static boolean takeCopper(ServerPlayer player, int needed) {
@@ -147,10 +191,17 @@ public final class BardFees {
     }
 
     private static int copperPerGold() {
-        if (!CoinServices.isLoaded()) {
+        if (!EconomyCompat.coinsEnabled()) {
             return 1;
         }
         return Math.max(1, unitCopper(CoinServices.get(), "gold_coin"));
+    }
+
+    private static int copperPerSilver() {
+        if (!EconomyCompat.coinsEnabled()) {
+            return 1;
+        }
+        return Math.max(1, unitCopper(CoinServices.get(), "silver_coin"));
     }
 
     private static int unitCopper(CoinService coins, String path) {
@@ -161,18 +212,6 @@ public final class BardFees {
             unit *= per;
         }
         return unit;
-    }
-
-    private static boolean removeOneIngot(ServerPlayer player) {
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            ItemStack stack = player.getInventory().getItem(i);
-            if (stack.is(Items.GOLD_INGOT)) {
-                stack.shrink(1);
-                player.getInventory().setChanged();
-                return true;
-            }
-        }
-        return false;
     }
 
     private static CompoundTag persist(Player player) {

@@ -1,5 +1,6 @@
 package com.solarbiscuit.compat.fantasyarmor;
 
+import com.solarbiscuit.entity.SpawnHealth;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -30,17 +31,52 @@ public final class FantasyArmorCompat {
                 EquipmentSlot.FEET, "thief_boots");
     }
 
-    public static void equipWanderingWizard(Mob mob, RandomSource random) {
+    /** Full Wandering Wizard set for Traveling Wizards; false when Fantasy Armor is missing. */
+    public static boolean equipWanderingWizard(Mob mob) {
         if (!isLoaded()) {
-            return;
+            return false;
         }
-        boolean fullSet = random.nextFloat() < 0.25F;
-        equipSlot(mob, EquipmentSlot.HEAD, "wandering_wizard_helmet");
-        if (fullSet) {
-            equipSlot(mob, EquipmentSlot.CHEST, "wandering_wizard_chestplate");
-            equipSlot(mob, EquipmentSlot.LEGS, "wandering_wizard_leggings");
-            equipSlot(mob, EquipmentSlot.FEET, "wandering_wizard_boots");
+        return equipSlots(mob,
+                EquipmentSlot.HEAD, "wandering_wizard_helmet",
+                EquipmentSlot.CHEST, "wandering_wizard_chestplate",
+                EquipmentSlot.LEGS, "wandering_wizard_leggings",
+                EquipmentSlot.FEET, "wandering_wizard_boots");
+    }
+
+    /** Full Sunset Wings set for Dragon Knights; false when Fantasy Armor is missing. */
+    public static boolean equipSunsetWings(Mob mob) {
+        if (!isLoaded()) {
+            return false;
         }
+        return equipSlots(mob,
+                EquipmentSlot.HEAD, "sunset_wings_helmet",
+                EquipmentSlot.CHEST, "sunset_wings_chestplate",
+                EquipmentSlot.LEGS, "sunset_wings_leggings",
+                EquipmentSlot.FEET, "sunset_wings_boots");
+    }
+
+    /** Full Flesh of the Feaster set for Feasters; false when Fantasy Armor is missing. */
+    public static boolean equipFeaster(Mob mob) {
+        if (!isLoaded()) {
+            return false;
+        }
+        return equipSlots(mob,
+                EquipmentSlot.HEAD, "flesh_of_the_feaster_helmet",
+                EquipmentSlot.CHEST, "flesh_of_the_feaster_chestplate",
+                EquipmentSlot.LEGS, "flesh_of_the_feaster_leggings",
+                EquipmentSlot.FEET, "flesh_of_the_feaster_boots");
+    }
+
+    /** Full Chess Board Knight set for Forgotten Knights; false when Fantasy Armor is missing. */
+    public static boolean equipChessKnight(Mob mob) {
+        if (!isLoaded()) {
+            return false;
+        }
+        return equipSlots(mob,
+                EquipmentSlot.HEAD, "chess_board_knight_helmet",
+                EquipmentSlot.CHEST, "chess_board_knight_chestplate",
+                EquipmentSlot.LEGS, "chess_board_knight_leggings",
+                EquipmentSlot.FEET, "chess_board_knight_boots");
     }
 
     private static boolean equipSlots(Mob mob, Object... slotAndPath) {
@@ -57,6 +93,8 @@ public final class FantasyArmorCompat {
             return false;
         }
         mob.setItemSlot(slot, stack);
+        // Some sets add max health, which only applies on the first tick.
+        SpawnHealth.mark(mob);
         return true;
     }
 

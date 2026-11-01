@@ -4,13 +4,16 @@ import com.solarbiscuit.SolarsMobs;
 import com.solarbiscuit.entity.archer.ArcherEntity;
 import com.solarbiscuit.entity.arborist.ArboristEntity;
 import com.solarbiscuit.entity.bard.BardEntity;
-import com.solarbiscuit.entity.botanist.BotanistEntity;
+import com.solarbiscuit.entity.gardener.GardenerEntity;
 import com.solarbiscuit.entity.endwarrior.EndWarriorEntity;
-import com.solarbiscuit.entity.femboy.FemboyEntity;
 import com.solarbiscuit.entity.milliner.MillinerEntity;
 import com.solarbiscuit.entity.templar.TemplarEntity;
 import com.solarbiscuit.entity.thief.ThiefEntity;
 import com.solarbiscuit.entity.travelingwizard.TravelingWizardEntity;
+import com.solarbiscuit.entity.feaster.FeasterEntity;
+import com.solarbiscuit.entity.forgottenknight.ForgottenKnightEntity;
+import com.solarbiscuit.entity.wastelandscavenger.WastelandScavengerEntity;
+import com.solarbiscuit.entity.dragonknight.DragonKnightEntity;
 import com.solarbiscuit.ratlib.registry.MobEntry;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -24,11 +27,6 @@ import net.minecraftforge.registries.RegistryObject;
 public class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
             DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, SolarsMobs.MOD_ID);
-
-    public static final RegistryObject<EntityType<FemboyEntity>> FEMBOY =
-            ENTITY_TYPES.register("femboy", () -> EntityType.Builder.of(FemboyEntity::new, MobCategory.CREATURE)
-                    .sized(0.6F, 1.8F)
-                    .build(SolarsMobs.MOD_ID + ":femboy"));
 
     public static final RegistryObject<EntityType<ThiefEntity>> THIEF =
             ENTITY_TYPES.register("thief", () -> EntityType.Builder.of(ThiefEntity::new, MobCategory.MONSTER)
@@ -55,10 +53,10 @@ public class ModEntities {
                     .sized(0.6F, 1.8F)
                     .build(SolarsMobs.MOD_ID + ":arborist"));
 
-    public static final RegistryObject<EntityType<BotanistEntity>> BOTANIST =
-            ENTITY_TYPES.register("botanist", () -> EntityType.Builder.of(BotanistEntity::new, MobCategory.CREATURE)
+    public static final RegistryObject<EntityType<GardenerEntity>> GARDENER =
+            ENTITY_TYPES.register("gardener", () -> EntityType.Builder.of(GardenerEntity::new, MobCategory.CREATURE)
                     .sized(0.6F, 1.8F)
-                    .build(SolarsMobs.MOD_ID + ":botanist"));
+                    .build(SolarsMobs.MOD_ID + ":gardener"));
 
     public static final RegistryObject<EntityType<TravelingWizardEntity>> TRAVELING_WIZARD =
             ENTITY_TYPES.register("traveling_wizard", () -> EntityType.Builder.of(TravelingWizardEntity::new, MobCategory.CREATURE)
@@ -75,6 +73,26 @@ public class ModEntities {
                     .sized(0.6F, 1.8F)
                     .build(SolarsMobs.MOD_ID + ":bard"));
 
+    public static final RegistryObject<EntityType<DragonKnightEntity>> DRAGON_KNIGHT =
+            ENTITY_TYPES.register("dragon_knight", () -> EntityType.Builder.of(DragonKnightEntity::new, MobCategory.CREATURE)
+                    .sized(0.72F, 2.16F)
+                    .build(SolarsMobs.MOD_ID + ":dragon_knight"));
+
+    public static final RegistryObject<EntityType<WastelandScavengerEntity>> WASTELAND_SCAVENGER =
+            ENTITY_TYPES.register("wasteland_scavenger", () -> EntityType.Builder.of(WastelandScavengerEntity::new, MobCategory.CREATURE)
+                    .sized(0.6F, 1.8F)
+                    .build(SolarsMobs.MOD_ID + ":wasteland_scavenger"));
+
+    public static final RegistryObject<EntityType<FeasterEntity>> FEASTER =
+            ENTITY_TYPES.register("feaster", () -> EntityType.Builder.of(FeasterEntity::new, MobCategory.CREATURE)
+                    .sized(0.6F, 1.8F)
+                    .build(SolarsMobs.MOD_ID + ":feaster"));
+
+    public static final RegistryObject<EntityType<ForgottenKnightEntity>> FORGOTTEN_KNIGHT =
+            ENTITY_TYPES.register("forgotten_knight", () -> EntityType.Builder.of(ForgottenKnightEntity::new, MobCategory.CREATURE)
+                    .sized(0.6F, 1.8F)
+                    .build(SolarsMobs.MOD_ID + ":forgotten_knight"));
+
     public static void register(IEventBus eventBus) {
         ENTITY_TYPES.register(eventBus);
     }
@@ -82,18 +100,10 @@ public class ModEntities {
     public static void addCreative(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             for (MobEntry<?> mob : MobCatalog.ALL) {
-                event.accept(mob.spawnEgg().get());
+                if (com.solarbiscuit.config.SolarsMobsItemConfig.isEnabled(mob.spawnEgg().get())) {
+                    event.accept(mob.spawnEgg().get());
+                }
             }
-        }
-        if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) {
-            event.accept(ModItems.FEMBOY_MILK_BUCKET.get());
-        }
-        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
-            event.accept(ModItems.THIEVES_GUILD_NECKLACE.get());
-            event.accept(ModItems.HOLY_CROSS.get());
-            event.accept(ModItems.SACRED_ENDER_RING.get());
-            event.accept(ModItems.GUITAR_PICK.get());
-            event.accept(ModItems.SOLARS_MOBS_GUIDE.get().getDefaultInstance());
         }
     }
 }

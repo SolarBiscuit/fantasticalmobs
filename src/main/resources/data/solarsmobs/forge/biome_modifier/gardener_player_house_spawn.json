@@ -1,0 +1,10 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": "#solarsmobs:player_house_biomes",
+  "spawners": {
+    "type": "solarsmobs:gardener",
+    "weight": 2,
+    "minCount": 1,
+    "maxCount": 1
+  }
+}

@@ -37,6 +37,10 @@
         {
           "condition": "minecraft:random_chance",
           "chance": 0.002
+        },
+        {
+          "condition": "solarsmobs:item_enabled",
+          "item": "solarsmobs:thieves_guild_necklace"
         }
       ],
       "entries": [
