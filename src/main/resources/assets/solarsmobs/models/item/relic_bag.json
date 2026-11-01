@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "solarsmobs:item/equippables/relic_bag"
-  }
-}

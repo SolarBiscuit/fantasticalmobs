@@ -34,7 +34,6 @@ public final class SolarsMobsItemConfig {
             "sacred_ender_ring",
             "guitar_pick",
             "dragon_claw",
-            "relic_bag",
             "solars_mobs_guide"
     };
 

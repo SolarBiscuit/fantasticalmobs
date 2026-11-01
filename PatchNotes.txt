@@ -428,3 +428,12 @@ Unchanged on purpose: Gardener, Arborist and Milliner stay plain RatLib traders 
 RatLib's new village ProfessionTrader. That base class replaces their goals (Gardener melee and
 faction hunting, Arborist panic/monster avoidance, Milliner hit-and-flee) and adds a home leash,
 night return and restocking, which would change how they behave.
+
+2.10.2
+------
+The Relic Bag moved to RatCore: Curios Extras (modid ratcore_curiosextras), together with its
+relic_bag Curios slot, its open key and its chest loot. Install Curios Extras alongside this
+version: existing solarsmobs:relic_bag items are remapped to the new bag with their contents. The
+bag now has 36 slots and collects relics automatically while worn.
+Removed here: the item, menu, screen, key mapping, OpenRelicBagPacket (network protocol is now 2),
+the relic_bag slot/entity/tag data, the relic_bag item config key and the Patchouli entry.

@@ -3,7 +3,6 @@ package com.solarbiscuit.registry;
 import com.solarbiscuit.SolarsMobs;
 import com.solarbiscuit.item.DragonClawItem;
 import com.solarbiscuit.item.GuitarPickItem;
-import com.solarbiscuit.item.RelicBagItem;
 import com.solarbiscuit.item.HolyCrossItem;
 import com.solarbiscuit.item.SacredEnderRingItem;
 import com.solarbiscuit.item.SolarsMobsGuideItem;
@@ -72,8 +71,6 @@ public class ModItems {
     public static final RegistryObject<Item> DRAGON_CLAW = ITEMS.register("dragon_claw",
             () -> new DragonClawItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
 
-    public static final RegistryObject<Item> RELIC_BAG = ITEMS.register("relic_bag",
-            () -> new RelicBagItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
 
     public static final RegistryObject<Item> SOLARS_MOBS_GUIDE = ITEMS.register("solars_mobs_guide",
             () -> new SolarsMobsGuideItem(new Item.Properties().stacksTo(1)));

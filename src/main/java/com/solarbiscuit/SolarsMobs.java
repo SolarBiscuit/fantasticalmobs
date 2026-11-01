@@ -21,7 +21,6 @@ import com.solarbiscuit.registry.MobCatalog;
 import com.solarbiscuit.registry.ModCreativeTabs;
 import com.solarbiscuit.registry.ModEntities;
 import com.solarbiscuit.registry.ModItems;
-import com.solarbiscuit.registry.ModMenuTypes;
 import com.solarbiscuit.world.SolarSpawnPolicy;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
@@ -41,7 +40,6 @@ public class SolarsMobs {
 
         ModEntities.register(modEventBus);
         ModCreativeTabs.TABS.register(modEventBus);
-        ModMenuTypes.MENUS.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
         ItemEnabledLootCondition.register(modEventBus);
         ItemEnabledCondition.register(modEventBus);

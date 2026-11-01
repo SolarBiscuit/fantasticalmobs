@@ -28,7 +28,6 @@ public class ModCreativeTabs {
                 accept(output, ModItems.SACRED_ENDER_RING.get());
                 accept(output, ModItems.GUITAR_PICK.get());
                 accept(output, ModItems.DRAGON_CLAW.get());
-                accept(output, ModItems.RELIC_BAG.get());
                 if (SolarsMobsItemConfig.isEnabled(ModItems.SOLARS_MOBS_GUIDE.get())) {
                     output.accept(ModItems.SOLARS_MOBS_GUIDE.get().getDefaultInstance());
                 }

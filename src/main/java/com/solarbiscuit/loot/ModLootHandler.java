@@ -90,14 +90,6 @@ public class ModLootHandler {
                                 .when(LootItemRandomChanceCondition.randomChance(0.06F)))
                         .build());
             }
-            if (SolarsMobsItemConfig.isEnabled(ModItems.RELIC_BAG.get())) {
-                event.getTable().addPool(LootPool.lootPool()
-                        .name("solarsmobs_relic_bag")
-                        .setRolls(ConstantValue.exactly(1.0F))
-                        .add(LootItem.lootTableItem(ModItems.RELIC_BAG.get())
-                                .when(LootItemRandomChanceCondition.randomChance(0.04F)))
-                        .build());
-            }
         }
 
         if (isSolarMobLoot(id) && !HATBAG_SKIP.contains(id)) {
