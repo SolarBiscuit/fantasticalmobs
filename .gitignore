@@ -93,3 +93,9 @@ Non-Project/
 CustomGUI/
 old src
 da og files/
+
+# Local-only notes, tools and source dumps (untracked 2026-12-16; kept on disk)
+/tools/
+
+# Local-only docs: roadmap, architecture, research, testing (never pushed)
+/docs/
