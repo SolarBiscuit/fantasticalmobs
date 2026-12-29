@@ -81,7 +81,7 @@ repositories {
     }
     maven {
         name = "RatLib local"
-        url = uri(file("${rootDir}/../[1.20.1]RatLib/mcmodsrepo"))
+        url = uri(file("${rootDir}/../[1.20.1] RatLib/mcmodsrepo"))
     }
     maven {
         name = "RatRep local"

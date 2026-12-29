@@ -437,3 +437,8 @@ version: existing solarsmobs:relic_bag items are remapped to the new bag with th
 bag now has 36 slots and collects relics automatically while worn.
 Removed here: the item, menu, screen, key mapping, OpenRelicBagPacket (network protocol is now 2),
 the relic_bag slot/entity/tag data, the relic_bag item config key and the Patchouli entry.
+
+2.10.3
+------
+The mod list now shows the license the project has had all along: MIT (it said All Rights Reserved).
+No gameplay changes.
